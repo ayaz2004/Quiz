@@ -16,6 +16,7 @@ import studyProfileRoutes from './studyProfile.route.js';
 import bookmarkRoutes from './bookmark.route.js';
 import deviceRoutes from './device.route.js';
 import appHomeRoutes from './appHome.route.js';
+import attendanceRoutes from './attendance.route.js';
 const router = express.Router();
 
 // Mount all route modules
@@ -39,5 +40,6 @@ router.use('/study-profile', studyProfileRoutes);
 router.use('/bookmarks', bookmarkRoutes);
 router.use('/devices', deviceRoutes);
 router.use('/app', appHomeRoutes);
+router.use('/attendance', attendanceRoutes);
 
 export default router;

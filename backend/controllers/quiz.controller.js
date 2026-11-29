@@ -4,11 +4,12 @@ import { ApiError } from "../utils/error.js";
 import { checkQuizAccess } from "./purchase.controller.js";
 import { recordResponses } from "../services/responseRecorder.js";
 import { featureBlockMessage } from "../services/entitlements.js";
+import { quizIdsForCourse } from "../services/practiceQuestions.js";
 
 /**
  * API 1: Get all quizzes with pagination and filters
  * GET /api/quiz/list
- * Query params: page, limit, subject, year, search
+ * Query params: page, limit, subject, year, search, educationLevel, courseKey, sort (year)
  */
 export const listQuizzes = async (req, res, next) => {
   try {
@@ -18,7 +19,9 @@ export const listQuizzes = async (req, res, next) => {
       subject, 
       year, 
       search,
-      educationLevel 
+      educationLevel,
+      courseKey,
+      sort
     } = req.query;
 
     const pageNum = parseInt(page);
@@ -50,6 +53,11 @@ export const listQuizzes = async (req, res, next) => {
 
     if (educationLevel) {
       where.educationLevel = educationLevel;
+    }
+
+    // One entrance exam's papers (see GET /api/courses for the keys).
+    if (typeof courseKey === 'string' && courseKey.trim()) {
+      where.id = { in: await quizIdsForCourse(courseKey.trim()) };
     }
 
     if (search) {
@@ -92,9 +100,10 @@ export const listQuizzes = async (req, res, next) => {
           select: { questions: true, cutoffs: true }
         }
       },
-      orderBy: {
-        createdAt: 'desc'
-      }
+      // `sort=year` lists the newest exam year first (the app's Tests tab).
+      orderBy: sort === 'year'
+        ? [{ examYear: 'desc' }, { title: 'asc' }]
+        : { createdAt: 'desc' }
     });
 
     // Format response

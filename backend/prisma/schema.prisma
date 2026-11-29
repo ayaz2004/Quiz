@@ -48,6 +48,7 @@ model User {
   dailyActivities    DailyActivity[]
   studyProfile       StudyProfile?
   sessions           Session[]
+  attendanceBackup   AttendanceBackup?
 }
 
 // One row per signed-in device. User.accessToken/sessionToken are still
@@ -251,6 +252,21 @@ model StudyProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("study_profiles")
+}
+
+// The app keeps attendance on the phone. This is its optional backup: one row
+// per user, overwritten on every upload, so restoring on a new phone or after
+// a reinstall needs no per-class rows. Postgres compresses the text (TOAST).
+model AttendanceBackup {
+  userId    Int      @id @map("user_id")
+  data      String   @db.Text // compact JSON written by the app
+  version   Int      @default(1) // format version of `data`
+  clientUpdatedAt DateTime @map("client_updated_at") // when the phone last changed it
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("attendance_backups")
 }
 
 // Free-plan allowance per feature (keys in services/entitlements.js), set from
