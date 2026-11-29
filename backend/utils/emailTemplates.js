@@ -8,7 +8,7 @@ export const SITE_TAGLINE = "JMI & AMU entrance preparation";
 export const siteUrl = () =>
   (process.env.FRONTEND_URL || "https://unistia.com").trim().replace(/^"|"$/g, "").replace(/\/+$/, "");
 
-const BRAND = "#059669";
+const BRAND = "#1f5a45";
 const TEXT = "#111827";
 const MUTED = "#6b7280";
 const BORDER = "#e5e7eb";
@@ -89,7 +89,7 @@ export function renderEmail({ preheader, title, intro = [], action, details = []
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                   <tr>
                     <td width="36" height="36" align="center" bgcolor="${BRAND}"
-                        style="width:36px;height:36px;border-radius:8px;font-family:${FONT};font-size:20px;font-weight:700;color:#ffffff;line-height:36px;">U</td>
+                        style="width:36px;height:36px;border-radius:8px;font-family:${FONT};font-size:20px;font-weight:700;color:#d6ad5c;line-height:36px;"><img src="${escapeHtml(site)}/icon-192.png" width="36" height="36" alt="U" style="display:block;width:36px;height:36px;border:0;border-radius:8px;color:#d6ad5c;"></td>
                     <td style="padding-left:10px;font-family:${FONT};font-size:22px;font-weight:700;color:${TEXT};">${SITE_NAME}</td>
                   </tr>
                 </table>
