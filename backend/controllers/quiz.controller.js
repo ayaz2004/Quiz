@@ -5,6 +5,7 @@ import { checkQuizAccess } from "./purchase.controller.js";
 import { recordResponses } from "../services/responseRecorder.js";
 import { featureBlockMessage } from "../services/entitlements.js";
 import { quizIdsForCourse } from "../services/practiceQuestions.js";
+import { chargingEnabled, isEnabled } from "../services/featureFlags.js";
 
 /**
  * API 1: Get all quizzes with pagination and filters
@@ -106,6 +107,10 @@ export const listQuizzes = async (req, res, next) => {
         : { createdAt: 'desc' }
     });
 
+    // While charging is off every paper is free; admins still see the
+    // real setting.
+    const showPaid = isAdmin || await chargingEnabled();
+
     // Format response
     const formattedQuizzes = quizzes.map(quiz => ({
       id: quiz.id,
@@ -115,8 +120,8 @@ export const listQuizzes = async (req, res, next) => {
       examYear: quiz.examYear,
       educationLevel: quiz.educationLevel,
       isActive: quiz.isActive,
-      isPaid: quiz.isPaid,
-      price: quiz.price,
+      isPaid: showPaid && quiz.isPaid,
+      price: showPaid ? quiz.price : null,
       prize: quiz.prize,
       timeLimit: quiz.timeLimit,
       hasNegativeMarking: quiz.hasNegativeMarking,
@@ -204,15 +209,17 @@ export const getQuizById = async (req, res, next) => {
       return next(new ApiError(404, "Quiz not found or inactive"));
     }
 
-    // Check access if user is authenticated
-    let hasAccess = !quiz.isPaid; // Free quizzes are accessible to all
+    // Check access if user is authenticated. While charging is off every
+    // quiz is free.
+    const paid = quiz.isPaid && await chargingEnabled();
+    let hasAccess = !paid; // Free quizzes are accessible to all
     let accessMessage = null;
 
-    if (userId && quiz.isPaid) {
+    if (userId && paid) {
       const accessCheck = await checkQuizAccess(userId, quizId);
       hasAccess = accessCheck.hasAccess;
       accessMessage = accessCheck.reason;
-    } else if (!userId && quiz.isPaid) {
+    } else if (!userId && paid) {
       accessMessage = "Please login to purchase and access this quiz";
     }
 
@@ -235,8 +242,8 @@ export const getQuizById = async (req, res, next) => {
         examYear: quiz.examYear,
         educationLevel: quiz.educationLevel,
         isActive: quiz.isActive,
-        isPaid: quiz.isPaid,
-        price: quiz.price,
+        isPaid: paid || (req.user?.isAdmin === 1 && quiz.isPaid),
+        price: paid || req.user?.isAdmin === 1 ? quiz.price : null,
         prize: quiz.prize,
         timeLimit: quiz.timeLimit,
         hasNegativeMarking: quiz.hasNegativeMarking,
@@ -824,6 +831,10 @@ export const getQuizLeaderboard = async (req, res, next) => {
 
     if (!quizIdNum || isNaN(quizIdNum)) {
       return next(new ApiError(400, "Invalid quiz ID"));
+    }
+
+    if (req.user?.isAdmin !== 1 && !(await isEnabled("leaderboard"))) {
+      return next(new ApiError(403, "The leaderboard is turned off"));
     }
 
     // Verify quiz exists

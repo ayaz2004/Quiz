@@ -281,6 +281,16 @@ model FeatureLimit {
   @@map("feature_limits")
 }
 
+// Features an admin switches on or off (keys in services/featureFlags.js).
+// No row means the feature's default.
+model FeatureFlag {
+  key       String   @id @db.VarChar(50)
+  enabled   Boolean
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_flags")
+}
+
 // Running costs (INR) entered by an admin, per calendar month.
 model MonthlyCost {
   id        Int      @id @default(autoincrement()) @map("monthly_cost_id")

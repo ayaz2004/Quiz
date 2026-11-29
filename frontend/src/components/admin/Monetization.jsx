@@ -150,7 +150,7 @@ const Monetization = ({ onSuccess, onError }) => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Monetization</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Pricing tools</h2>
         <p className="text-gray-600 dark:text-gray-400">
           Free-plan limits, who would hit them, and what running the app costs per active user.
         </p>

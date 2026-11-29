@@ -531,6 +531,21 @@ export const updateCutoff = async (cutoffId, cutoffData) => {
   }
 };
 
+/** Feature switches (leaderboard, charging, ...). */
+export const getFeatureFlags = async () => {
+  const response = await axios.get(`${API_URL}/api/admin/features`, { withCredentials: true });
+  return response.data;
+};
+
+export const setFeatureFlag = async (key, enabled) => {
+  const response = await axios.put(
+    `${API_URL}/api/admin/features/${key}`,
+    { enabled },
+    { withCredentials: true }
+  );
+  return response.data;
+};
+
 export const getMonetization = async () => {
   const response = await axios.get(`${API_URL}/api/admin/monetization`, { withCredentials: true });
   return response.data;

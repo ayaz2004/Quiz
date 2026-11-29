@@ -2,17 +2,20 @@ import prisma from "../config/db.config.js";
 import { courseKeyFromTitle, courseNameFromTitle } from "../utils/course.js";
 
 /**
- * Quizzes a user may practise from: active, and free or purchased.
- * Same rule as checkQuizAccess, expressed as one Prisma filter so whole
- * question packs can be loaded in a single query.
+ * Quizzes a user may practise from: active, and free or purchased (every
+ * active quiz while charging is off). Same rule as checkQuizAccess, as one
+ * Prisma filter so whole question packs can be loaded in a single query.
  */
-export const accessibleQuizWhere = (userId) => ({
-  isActive: true,
-  OR: [
-    { isPaid: false },
-    { purchases: { some: { userId, status: "completed" } } },
-  ],
-});
+export const accessibleQuizWhere = (userId, charging = true) =>
+  charging
+    ? {
+        isActive: true,
+        OR: [
+          { isPaid: false },
+          { purchases: { some: { userId, status: "completed" } } },
+        ],
+      }
+    : { isActive: true };
 
 export const practiceQuestionInclude = {
   quiz: { select: { id: true, title: true, subject: true, examYear: true } },

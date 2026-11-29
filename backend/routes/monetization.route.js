@@ -6,12 +6,16 @@ import {
   setUserPlan,
   updateFeatureLimit,
 } from "../controllers/monetization.controller.js";
+import { listFeatureFlags, updateFeatureFlag } from "../controllers/featureFlag.controller.js";
 import { verifyToken } from "../middlewares/verifyUser.js";
 import { verifyAdmin } from "../middlewares/verifyAdmin.js";
 
 const router = Router();
 
-router.use(["/monetization", "/limits", "/plans", "/costs"], verifyToken, verifyAdmin);
+router.use(["/monetization", "/limits", "/plans", "/costs", "/features"], verifyToken, verifyAdmin);
+
+router.get("/features", listFeatureFlags);
+router.put("/features/:key", updateFeatureFlag);
 
 router.get("/monetization", getMonetization);
 router.put("/limits/:key", updateFeatureLimit);

@@ -27,7 +27,7 @@ import UserList from '../components/admin/UserList';
 import SuggestionList from '../components/admin/SuggestionList';
 import AttemptList from '../components/admin/AttemptList';
 import GrantAccess from '../components/admin/GrantAccess';
-import Monetization from '../components/admin/Monetization';
+import FeatureControls from '../components/admin/FeatureControls';
 import QuestionList from '../components/admin/QuestionList';
 import ScholarshipForm from '../components/admin/ScholarshipForm';
 import ScholarshipList from '../components/admin/ScholarshipList';
@@ -833,7 +833,7 @@ const AdminDashboard = () => {
         {tab === 'monetization' && (
           <div className="flex-1 p-4 md:p-6 overflow-y-auto">
             <div className="max-w-7xl mx-auto">
-              <Monetization
+              <FeatureControls
                 onSuccess={(msg) => showMessage('success', msg)}
                 onError={(msg) => showMessage('error', msg)}
               />

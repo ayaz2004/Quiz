@@ -1,4 +1,5 @@
 import prisma from "../config/db.config.js";
+import { chargingEnabled } from "../services/featureFlags.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
 import {
@@ -40,7 +41,7 @@ export const getPracticeQuestions = async (req, res, next) => {
       return next(new ApiError(400, "Provide courseKey, subject, topicId or quizId"));
     }
 
-    const quizWhere = accessibleQuizWhere(req.user.id);
+    const quizWhere = accessibleQuizWhere(req.user.id, await chargingEnabled());
     const quizIdFilters = [];
     if (courseKey) quizIdFilters.push(await quizIdsForCourse(String(courseKey)));
     if (quizId) {
@@ -105,7 +106,7 @@ export const syncResponses = async (req, res, next) => {
 
     const questionIds = [...new Set(responses.map((r) => positiveInt(r?.questionId)).filter(Boolean))];
     const questions = questionIds.length === 0 ? [] : await prisma.question.findMany({
-      where: { id: { in: questionIds }, quiz: accessibleQuizWhere(userId) },
+      where: { id: { in: questionIds }, quiz: accessibleQuizWhere(userId, await chargingEnabled()) },
       select: { id: true, isCorrect: true },
     });
     const answerKey = new Map(questions.map((q) => [q.id, q.isCorrect]));
@@ -164,7 +165,7 @@ export const getReviewQueue = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const items = await prisma.reviewItem.findMany({
-      where: { userId, graduated: false, question: { quiz: accessibleQuizWhere(userId) } },
+      where: { userId, graduated: false, question: { quiz: accessibleQuizWhere(userId, await chargingEnabled()) } },
       include: { question: { include: practiceQuestionInclude } },
       orderBy: { dueAt: "asc" },
     });
