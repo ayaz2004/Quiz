@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEO_PAGES } from '../src/config/seoPages.js';
-import { SITE_URL, withBrand } from '../src/config/site.js';
+import { SITE_NAME, SITE_URL, SUPPORT_EMAIL, withBrand } from '../src/config/site.js';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
@@ -77,4 +77,17 @@ fs.writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries.join('\n')}\n</urlset>\n`
 );
 
-console.log(`prerender-seo: wrote ${Object.keys(SEO_PAGES).length} pages and sitemap.xml`);
+// llms.txt (llmstxt.org): a plain summary of the site for AI assistants such as ChatGPT and Claude
+const llmsLinks = Object.entries(SEO_PAGES)
+  .map(([pagePath, page]) => `- [${withBrand(page.title)}](${SITE_URL}${pagePath}): ${page.description}`)
+  .join('\n');
+fs.writeFileSync(
+  path.join(dist, 'llms.txt'),
+  `# ${SITE_NAME}\n\n> ${SEO_PAGES['/'].description}\n\n` +
+    `${SITE_NAME} (${SITE_URL}) helps students prepare for the Jamia Millia Islamia (JMI) and Aligarh Muslim University (AMU) entrance exams. ` +
+    `It has subject-wise previous year question (PYQ) quizzes, timed mock tests with negative marking where the exam uses it, ` +
+    `JMI result and syllabus updates, open scholarships and a question board for admission doubts.\n\n` +
+    `## Pages\n\n${llmsLinks}\n\n## Contact\n\n- Email: ${SUPPORT_EMAIL}\n`
+);
+
+console.log(`prerender-seo: wrote ${Object.keys(SEO_PAGES).length} pages, sitemap.xml and llms.txt`);

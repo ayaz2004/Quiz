@@ -1,3 +1,26 @@
+# OpenAI (ChatGPT search, ChatGPT browsing, training)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+# Anthropic (Claude search, Claude browsing, training)
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+# Perplexity
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+# Google Gemini and AI Overviews, Apple Intelligence, Microsoft Copilot (via Bing)
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Applebot
+User-agent: Bingbot
+# Meta AI, Mistral, DuckDuckGo AI, Common Crawl
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: CCBot
+# Everyone else
 User-agent: *
 Allow: /
 Disallow: /admin
