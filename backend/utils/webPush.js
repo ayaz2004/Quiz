@@ -8,7 +8,7 @@ function ensureConfigured() {
 
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || `mailto:${process.env.EMAIL_USER || "admin@jmiquiz.live"}`;
+  const subject = process.env.VAPID_SUBJECT || `mailto:${process.env.EMAIL_USER || "noreply@unistia.com"}`;
 
   if (!publicKey || !privateKey) {
     return false;

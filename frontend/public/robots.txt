@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
-Sitemap: https://jmiquiz.live/sitemap.xml
+Disallow: /admin
+Disallow: /profile
+Disallow: /attempts
+
+Sitemap: https://unistia.com/sitemap.xml

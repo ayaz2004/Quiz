@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { motion } from 'framer-motion';
+import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 
 const PrivacyPolicy = () => {
+  usePageSeo(seoFor('/privacy'));
   const { isDark } = useTheme();
 
   return (

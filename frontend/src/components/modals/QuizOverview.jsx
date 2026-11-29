@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { getQuizById, checkQuizAccess } from '../../utils/quizApi';
+import { SUPPORT_EMAIL } from '../../config/site';
 
 const cutoffFields = [
   { key: 'general', label: 'General' },
@@ -80,7 +81,7 @@ const QuizOverview = ({ quiz, isOpen, onClose }) => {
 
     if (quiz.isPaid && !hasAccess) {
       // Show message with contact information
-      alert('This is a Premium Quiz!\n\nPurchase to unlock 3 attempts.\nContact us at: jmi123quiz@gmail.com');
+      alert(`This is a Premium Quiz!\n\nPurchase to unlock 3 attempts.\nContact us at: ${SUPPORT_EMAIL}`);
       return;
     }
 
@@ -289,14 +290,14 @@ const QuizOverview = ({ quiz, isOpen, onClose }) => {
                         Contact us at:
                       </p>
                       <a 
-                        href="mailto:jmi123quiz@gmail.com" 
+                        href={`mailto:${SUPPORT_EMAIL}`} 
                         className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
                       >
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                           <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                           <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                         </svg>
-                        jmi123quiz@gmail.com
+                        {SUPPORT_EMAIL}
                       </a>
                     </div>
                   </div>

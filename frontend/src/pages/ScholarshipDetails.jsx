@@ -55,7 +55,7 @@ const ScholarshipDetails = () => {
   }, [scholarshipId]);
 
   usePageSeo({
-    title: scholarship ? `${scholarship.title} | Scholarships` : 'Scholarship Details | JMI Quiz',
+    title: scholarship ? `${scholarship.title} | Scholarships` : 'Scholarship Details | Unistia',
     description: scholarship ? scholarship.description : 'Browse scholarship details, eligibility, required documents, and how to apply.',
     path: `/scholarships/${scholarshipId || ''}`,
     breadcrumbs: [

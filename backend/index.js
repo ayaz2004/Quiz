@@ -14,10 +14,8 @@ app.set('trust proxy', 1);
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
-  'https://jmiquiz.live',
-  'https://www.jmiquiz.live',
-  'http://jmiquiz.live',
-  'http://www.jmiquiz.live',
+  'https://unistia.com',
+  'https://www.unistia.com',
   process.env.FRONTEND_URL
 ].filter(Boolean);
 

@@ -6,12 +6,12 @@ import {
   CheckCircle2, Clock, Sparkles, Mail, MapPin, Phone 
 } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
+import { SUPPORT_EMAIL } from '../config/site';
 
 const About = () => {
   usePageSeo({
-    title: 'About JMI Quiz | JMI & AMU PYQ Platform',
-    description: 'Learn about JMI Quiz, a platform built for JMI and AMU admission preparation with PYQs and mock tests.',
-    path: '/about',
+    ...seoFor('/about'),
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'About', path: '/about' },
@@ -488,7 +488,7 @@ const About = () => {
           </a>
 
           <a 
-            href="mailto:jmi123quiz@gmail.com"
+            href={`mailto:${SUPPORT_EMAIL}`}
             className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all ${
               isDark 
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' 

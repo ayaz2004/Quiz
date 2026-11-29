@@ -7,31 +7,20 @@ import { getQuizzes, getMyQuizzes, getSubjects, getYears } from '../utils/quizAp
 import { SearchAndSort, QuizGrid, StatsBar, QuizOverview } from '../components';
 import { School, GraduationCap, BookOpen, Building2 } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 
-const Quizzes = () => {
+// /jmi-pyq and /amu-pyq render this page with `university` set, so each has its own indexable URL
+const Quizzes = ({ university }) => {
   const [searchParams] = useSearchParams();
-  const universityParam = searchParams.get('university');
-  
-  // Dynamic SEO based on university filter
-  const getSeoTitle = () => {
-    if (universityParam === 'JMI') return 'JMI PYQ | Jamia Millia Islamia Previous Year Questions';
-    if (universityParam === 'AMU') return 'AMU PYQ | Aligarh Muslim University Previous Year Questions';
-    return 'JMI PYQ & AMU PYQ Quizzes | JMI Quiz';
-  };
-  
-  const getSeoDescription = () => {
-    if (universityParam === 'JMI') return 'Practice JMI PYQ (Jamia Millia Islamia Previous Year Questions) with subject-wise quizzes and mock tests. Prepare for JMI entrance exams.';
-    if (universityParam === 'AMU') return 'Practice AMU PYQ (Aligarh Muslim University Previous Year Questions) with subject-wise quizzes and mock tests. Prepare for AMU entrance exams.';
-    return 'Browse subject-wise JMI PYQ and AMU PYQ quizzes, mock tests, and previous year questions.';
-  };
+  const universityParam = university || searchParams.get('university');
+  const seoPath = universityParam === 'JMI' ? '/jmi-pyq' : universityParam === 'AMU' ? '/amu-pyq' : '/quizzes';
 
   usePageSeo({
-    title: getSeoTitle(),
-    description: getSeoDescription(),
-    path: '/quizzes',
+    ...seoFor(seoPath),
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Quizzes', path: '/quizzes' },
+      ...(seoPath !== '/quizzes' ? [{ name: `${universityParam} PYQ`, path: seoPath }] : []),
     ],
   });
 

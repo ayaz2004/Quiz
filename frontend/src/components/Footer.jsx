@@ -1,4 +1,17 @@
 import { Link } from 'react-router-dom';
+import { SITE_NAME, SITE_TAGLINE, SUPPORT_EMAIL } from '../config/site';
+
+// Plain links to the main sections on every page help search engines pick sitelinks
+const FOOTER_LINKS = [
+  { name: 'Quizzes', path: '/quizzes' },
+  { name: 'JMI PYQ', path: '/jmi-pyq' },
+  { name: 'AMU PYQ', path: '/amu-pyq' },
+  { name: 'JMI Results', path: '/jmi-result' },
+  { name: 'Scholarships', path: '/scholarships' },
+  { name: 'About', path: '/about' },
+  { name: 'Privacy', path: '/privacy' },
+  { name: 'Terms', path: '/terms' },
+];
 
 const Footer = () => {
   return (
@@ -8,33 +21,30 @@ const Footer = () => {
           {/* Brand and Copyright */}
           <div className="text-center md:text-left">
             <p className="text-sm font-semibold text-gray-800 dark:text-white">
-              JMI Quiz Platform
+              {SITE_NAME} · {SITE_TAGLINE}
             </p>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              © {new Date().getFullYear()} All rights reserved.
+              © {new Date().getFullYear()} {SITE_NAME}. All rights reserved.
             </p>
           </div>
 
           {/* Quick Links */}
-          <div className="flex items-center space-x-6">
-            <Link to="/" className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-              Home
-            </Link>
-            <Link to="/quizzes" className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-              Quizzes
-            </Link>
-            <Link to="/scholarships" className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-              Scholarships
-            </Link>
-            <Link to="/about" className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-              About
-            </Link>
-          </div>
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            {FOOTER_LINKS.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </nav>
 
           {/* Contact */}
           <div className="text-center md:text-right">
-            <a href="mailto:jmi123quiz@gmail.com" className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-              jmi123quiz@gmail.com
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+              {SUPPORT_EMAIL}
             </a>
           </div>
         </div>

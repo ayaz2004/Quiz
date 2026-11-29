@@ -3,7 +3,6 @@ import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
 import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken';
-import * as brevo from '@getbrevo/brevo';
 import crypto from 'crypto';
 import fs from 'fs';
 import { uploadAvatar, deleteAvatar } from "../utils/cloudinary.js";
@@ -14,10 +13,7 @@ import {
   endSession,
   refreshSession,
 } from "../services/session.js";
-
-// Initialize Brevo API
-const apiInstance = new brevo.TransactionalEmailsApi();
-apiInstance.setApiKey(brevo.TransactionalEmailsApiApiKeys.apiKey, process.env.BREVO_API_KEY);
+import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/email.js";
 
 export const createUser = async (req, res, next) => {
   try {
@@ -383,46 +379,6 @@ export const resendVerificationEmail = async (req, res, next) => {
   } catch (error) {
     next(new ApiError(500, error.message || "Error resending verification email"));
   }
-};
-
-// Helper functions for sending emails
-const sendVerificationEmail = async (email, token) => {
-  const verificationUrl = `${process.env.FRONTEND_URL}/verify-email/${token}`;
-  
-  const sendSmtpEmail = new brevo.SendSmtpEmail();
-  sendSmtpEmail.sender = { name: "JMIQuiz", email: process.env.EMAIL_USER };
-  sendSmtpEmail.to = [{ email }];
-  sendSmtpEmail.subject = "Verify Your Email - JMIQuiz";
-  sendSmtpEmail.htmlContent = `
-    <h2>Email Verification</h2>
-    <p>Please click the link below to verify your email address:</p>
-    <a href="${verificationUrl}">Verify Email</a>
-    <p>Or copy and paste this link in your browser:</p>
-    <p>${verificationUrl}</p>
-    <p>This link will expire in 24 hours.</p>
-  `;
-
-  await apiInstance.sendTransacEmail(sendSmtpEmail);
-};
-
-const sendPasswordResetEmail = async (email, token) => {
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${token}`;
-  
-  const sendSmtpEmail = new brevo.SendSmtpEmail();
-  sendSmtpEmail.sender = { name: "JMIQuiz", email: process.env.EMAIL_USER };
-  sendSmtpEmail.to = [{ email }];
-  sendSmtpEmail.subject = "Password Reset - JMIQuiz";
-  sendSmtpEmail.htmlContent = `
-    <h2>Password Reset</h2>
-    <p>You requested a password reset. Click the link below to reset your password:</p>
-    <a href="${resetUrl}">Reset Password</a>
-    <p>Or copy and paste this link in your browser:</p>
-    <p>${resetUrl}</p>
-    <p>This link will expire in 1 hour.</p>
-    <p>If you didn't request this, please ignore this email.</p>
-  `;
-
-  await apiInstance.sendTransacEmail(sendSmtpEmail);
 };
 
 export const logoutUser = async (req, res, next) => {

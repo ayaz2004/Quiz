@@ -10,7 +10,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 const SignUp = () => {
   usePageSeo({
-    title: 'Sign Up | JMI Quiz',
+    title: 'Sign Up | Unistia',
     description: 'Create your account to start practicing JMI PYQ and AMU PYQ quizzes with full mock tests.',
     path: '/signup',
     breadcrumbs: [

@@ -13,7 +13,7 @@ import { enablePushNotifications, isPushSupported } from '../utils/pushNotificat
 
 const TrackedResults = () => {
   usePageSeo({
-    title: 'Tracked Results | JMI Quiz',
+    title: 'Tracked Results | Unistia',
     description: 'Track JMI entrance results and get notified when new results are declared',
     path: '/tracked-results',
     breadcrumbs: [

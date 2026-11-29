@@ -1,9 +1,11 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import { useRouteSeoDefaults } from '../hooks/usePageSeo';
 
 const MainLayout = () => {
   const location = useLocation();
+  useRouteSeoDefaults(location.pathname);
   const isQuizPage = location.pathname.startsWith('/quiz/') && !location.pathname.includes('/result');
   const isJmiResultPage = location.pathname.startsWith('/jmi-result');
 

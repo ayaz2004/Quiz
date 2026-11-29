@@ -5,6 +5,7 @@ import ThemeToggle from './ThemeToggle';
 import UserMenu from './navbar/UserMenu';
 import AuthButtons from './navbar/AuthButtons';
 import { useState } from 'react';
+import { SITE_NAME } from '../config/site';
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
@@ -33,11 +34,15 @@ const Header = () => {
         <div className="flex items-center justify-between py-4">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 group">
-            <div className="w-10 h-10 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
-              <span className="text-white font-bold text-xl">Q</span>
-            </div>
+            <img
+              src="/favicon.svg"
+              alt=""
+              width="40"
+              height="40"
+              className="w-10 h-10 rounded-lg shadow-lg group-hover:shadow-xl transition-shadow"
+            />
             <span className="text-xl md:text-2xl font-bold text-gray-800 dark:text-white">
-              JMI Quiz
+              {SITE_NAME}
             </span>
           </Link>
 
