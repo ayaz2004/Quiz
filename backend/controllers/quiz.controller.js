@@ -6,6 +6,7 @@ import { recordResponses } from "../services/responseRecorder.js";
 import { featureBlockMessage } from "../services/entitlements.js";
 import { quizIdsForCourse } from "../services/practiceQuestions.js";
 import { chargingEnabled, isEnabled } from "../services/featureFlags.js";
+import { publicName } from "../utils/userName.js";
 
 /**
  * API 1: Get all quizzes with pagination and filters
@@ -854,7 +855,9 @@ export const getQuizLeaderboard = async (req, res, next) => {
         user: {
           select: {
             id: true,
-            email: true
+            email: true,
+            firstName: true,
+            lastName: true
           }
         }
       },
@@ -902,6 +905,7 @@ export const getQuizLeaderboard = async (req, res, next) => {
         rank: index + 1,
         userId: attempt.user.id,
         userEmail: attempt.user.email.replace(/(.{2})(.*)(@.*)/, '$1***$3'), // Mask email
+        userName: publicName(attempt.user), // "Ayesha K.", or null without a name
         score: attempt.score,
         percentage: attempt.percentage,
         correctAnswers: attempt.correctAnswers,

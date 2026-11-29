@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import PropTypes from 'prop-types';
+import { displayName, userInitial } from '../../utils/userName';
 
 const UserMenu = ({ user, onLogout }) => {
   const { isDark } = useTheme();
@@ -28,11 +29,11 @@ const UserMenu = ({ user, onLogout }) => {
           />
         ) : (
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
-            {user?.email?.charAt(0).toUpperCase() || 'U'}
+            {userInitial(user)}
           </div>
         )}
         <span className={`text-sm font-medium hidden sm:block ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
-          {user?.email?.split('@')[0] || 'User'}
+          {displayName(user)}
         </span>
         <svg 
           className={`w-4 h-4 transition-transform ${showMenu ? 'rotate-180' : ''} ${isDark ? 'text-gray-400' : 'text-gray-500'}`} 
@@ -56,7 +57,7 @@ const UserMenu = ({ user, onLogout }) => {
           }`}>
             <div className={`px-4 py-3 border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
               <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>
-                {user?.email?.split('@')[0] || 'User'}
+                {displayName(user)}
               </p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} truncate`}>
                 {user?.email}

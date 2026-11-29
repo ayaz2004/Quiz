@@ -14,6 +14,19 @@ import {
   refreshSession,
 } from "../services/session.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/email.js";
+import { cleanName } from "../utils/userName.js";
+
+/** First and last name from a request body; only the fields that were sent. */
+const readNames = (body, { requireFirst }) => {
+  const first = cleanName(body.firstName, { required: requireFirst, label: "First name" });
+  if (first.error) return { error: first.error };
+  const last = cleanName(body.lastName, { required: false, label: "Last name" });
+  if (last.error) return { error: last.error };
+  const data = {};
+  if (body.firstName !== undefined) data.firstName = first.value;
+  if (body.lastName !== undefined) data.lastName = last.value;
+  return { data };
+};
 
 export const createUser = async (req, res, next) => {
   try {
@@ -22,6 +35,11 @@ export const createUser = async (req, res, next) => {
     if (!email || !password) {
       return next(new ApiError(400, "Email and password are required"));
     }
+
+    // Every new account has a name; it is the one source for what to call
+    // the user. Accounts made before names existed keep their email name.
+    const names = readNames(req.body, { requireFirst: true });
+    if (names.error) return next(new ApiError(400, names.error));
 
     const hashedPassword = bcrypt.hashSync(password, 10);
 
@@ -44,6 +62,7 @@ export const createUser = async (req, res, next) => {
         where: { id: existingUser.id },
         data: {
           password: hashedPassword, // Update password in case they changed it
+          ...names.data,
           emailVerificationToken,
           emailVerificationExpires
         }
@@ -77,6 +96,7 @@ export const createUser = async (req, res, next) => {
       data: {
         email,
         password: hashedPassword,
+        ...names.data,
         emailVerificationToken,
         emailVerificationExpires,
         isEmailVerified: false
@@ -501,8 +521,10 @@ export const updateProfile = async (req, res, next) => {
 
     const { email, profilePhoto, phoneNumber, location, qualification } = req.body;
 
-    // Build update data object
-    const updateData = {};
+    // Build update data object. A first name, once given, cannot be blanked.
+    const names = readNames(req.body, { requireFirst: req.body.firstName !== undefined });
+    if (names.error) return next(new ApiError(400, names.error));
+    const updateData = { ...names.data };
 
     // Validate qualification if provided
     const validQualifications = [

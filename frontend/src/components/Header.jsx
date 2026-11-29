@@ -6,6 +6,7 @@ import UserMenu from './navbar/UserMenu';
 import AuthButtons from './navbar/AuthButtons';
 import { useState } from 'react';
 import { SITE_NAME } from '../config/site';
+import { displayName, userInitial } from '../utils/userName';
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
@@ -138,12 +139,12 @@ const Header = () => {
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-semibold">
-                      {user?.email?.charAt(0).toUpperCase() || 'U'}
+                      {userInitial(user)}
                     </div>
                   )}
                   <div>
                     <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>
-                      {user?.email?.split('@')[0]}
+                      {displayName(user)}
                     </p>
                     <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                       {user?.email}
