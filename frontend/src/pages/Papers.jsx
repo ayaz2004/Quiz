@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Download, Eye, FileText, Image as ImageIcon, Layers, Search } from 'lucide-react';
+import { ArrowLeft, Building2, ChevronRight, Download, Eye, FileText, Image as ImageIcon, Layers, Search } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
 import { seoFor } from '../config/seoPages';
 import api from '../utils/api';
 
-// University exam papers for students: pick a programme, then a semester
-// and a subject, then open a paper. Read only.
+// University exam papers for students: Faculty -> Department -> Programme ->
+// Semester -> Subject, then open a paper. Read only.
 
 const API_URL = import.meta.env.VITE_API_URL;
 const fileLink = (paper, download = false) => `${API_URL}/api/papers/files/${paper.id}${download ? '?download=1' : ''}`;
@@ -60,24 +60,21 @@ const Crumbs = ({ items }) => (
   </nav>
 );
 
-// ---- 1. Programmes -----------------------------------------------------------
+// ---- 1. Faculties and their departments --------------------------------------
 
-const ProgrammeList = () => {
-  const { loading, data, error } = useLoad('/api/papers/jmi/programmes');
+const FacultyList = () => {
+  const { loading, data, error } = useLoad('/api/papers/jmi/faculties');
   const [query, setQuery] = useState('');
   usePageSeo({ ...seoFor('/papers'), breadcrumbs: [{ name: 'Home', path: '/' }, { name: 'Course papers', path: '/papers' }] });
 
-  const groups = useMemo(() => {
-    const list = (data?.programmes ?? []).filter((p) =>
-      `${p.name} ${p.department ?? ''} ${p.faculty ?? ''}`.toLowerCase().includes(query.toLowerCase())
-    );
-    const map = new Map();
-    for (const p of list) {
-      const key = p.faculty || 'Other programmes';
-      if (!map.has(key)) map.set(key, []);
-      map.get(key).push(p);
-    }
-    return [...map.entries()];
+  const faculties = useMemo(() => {
+    const q = query.toLowerCase();
+    return (data?.faculties ?? [])
+      .map((f) => ({
+        ...f,
+        departments: f.name.toLowerCase().includes(q) ? f.departments : f.departments.filter((d) => d.name.toLowerCase().includes(q)),
+      }))
+      .filter((f) => f.departments.length > 0);
   }, [data, query]);
 
   return (
@@ -85,44 +82,96 @@ const ProgrammeList = () => {
       <header className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Course papers</h1>
         <p className="mt-2 max-w-2xl text-gray-600 dark:text-gray-300">
-          Previous question papers of Jamia Millia Islamia courses: sessionals and end-semester exams, by programme,
-          semester and subject. Every paper is checked by our team before it goes up.
+          Previous question papers of Jamia Millia Islamia courses: sessionals and end-semester exams. Choose your
+          faculty and department, then your programme, semester and subject. Every paper is checked by our team before
+          it goes up.
         </p>
       </header>
       <label className="relative mb-6 block max-w-md">
         <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" aria-hidden />
-        <span className="sr-only">Search programmes</span>
+        <span className="sr-only">Search faculties and departments</span>
         <input
           className="min-h-11 w-full rounded-xl border border-gray-300 bg-white py-2 pl-10 pr-3 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-          placeholder="Search programmes, e.g. B.Tech"
+          placeholder="Search, e.g. Computer Engineering"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
       <Status loading={loading} error={error} />
-      {groups.map(([faculty, programmes]) => (
-        <section key={faculty} className="mb-8">
-          <h2 className="mb-3 text-lg font-semibold text-gray-800 dark:text-gray-100">{faculty}</h2>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {faculties.map((f) => (
+          <section key={f.id} id={`faculty-${f.id}`} className={card} aria-labelledby={`faculty-title-${f.id}`}>
+            <h2 id={`faculty-title-${f.id}`} className="mb-3 flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
+              <Building2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300" aria-hidden />
+              {f.name}
+            </h2>
+            <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+              {f.departments.map((d) => (
+                <li key={d.id}>
+                  {d.programmeCount > 0 ? (
+                    <Link to={`/papers/department/${d.id}`} className="flex min-h-11 items-center gap-3 py-2 text-gray-800 hover:text-emerald-700 dark:text-gray-100 dark:hover:text-emerald-300">
+                      <span className="flex-1">{d.name}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{d.paperCount} {d.paperCount === 1 ? 'paper' : 'papers'}</span>
+                      <ChevronRight className="h-4 w-4 text-gray-400" aria-hidden />
+                    </Link>
+                  ) : (
+                    <div className="flex min-h-11 items-center gap-3 py-2 text-gray-400 dark:text-gray-500">
+                      <span className="flex-1">{d.name}</span>
+                      <span className="text-xs">Coming soon</span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {!loading && !error && faculties.length === 0 && <p className="text-gray-600 dark:text-gray-300">Nothing matches.</p>}
+    </>
+  );
+};
+
+// ---- 2. A department's programmes ----------------------------------------------
+
+const DepartmentPage = ({ departmentId }) => {
+  const { loading, data, error } = useLoad(`/api/papers/departments/${departmentId}`);
+  usePageSeo({
+    title: data ? `${data.department.name} question papers` : 'Course papers',
+    description: data
+      ? `${data.department.name}, ${data.faculty.name}, Jamia Millia Islamia: previous question papers of its programmes by semester and subject.`
+      : undefined,
+    path: `/papers/department/${departmentId}`,
+  });
+
+  return (
+    <>
+      <Crumbs items={[{ label: 'Course papers', to: '/papers' }, { label: data?.faculty.name ?? '…', to: data ? `/papers#faculty-${data.faculty.id}` : undefined }, { label: data?.department.name ?? '…' }]} />
+      <Status loading={loading} error={error} />
+      {data && (
+        <>
+          <header className="mb-6">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{data.department.name}</h1>
+            <p className="mt-1 text-gray-600 dark:text-gray-300">{data.faculty.name}</p>
+          </header>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {programmes.map((p) => (
-              <Link key={p.id} to={`/papers/${p.id}`} className={`${card} group flex flex-col gap-2 hover:border-emerald-600`}>
+            {data.programmes.map((p) => (
+              <Link key={p.id} to={`/papers/programme/${p.id}`} className={`${card} group flex flex-col gap-2 hover:border-emerald-600`}>
                 <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">{LEVEL[p.level] ?? p.level}</span>
                 <span className="text-lg font-bold text-gray-900 group-hover:text-emerald-700 dark:text-white">{p.name}</span>
-                {p.department && <span className="text-sm text-gray-500 dark:text-gray-400">{p.department}</span>}
                 <span className="mt-auto text-sm text-gray-600 dark:text-gray-300">
                   {p.durationTerms} {p.termType === 'annual' ? 'years' : 'semesters'} · {p.paperCount} {p.paperCount === 1 ? 'paper' : 'papers'}
                 </span>
               </Link>
             ))}
           </div>
-        </section>
-      ))}
-      {!loading && !error && groups.length === 0 && <p className="text-gray-600 dark:text-gray-300">No programmes match.</p>}
+          {data.programmes.length === 0 && <p className="text-gray-600 dark:text-gray-300">No programmes added yet.</p>}
+        </>
+      )}
     </>
   );
 };
 
-// ---- 2. Semesters and subjects ------------------------------------------------
+// ---- 3. Semesters and subjects ------------------------------------------------
 
 const ProgrammePage = ({ programmeId }) => {
   const { loading, data, error } = useLoad(`/api/papers/programmes/${programmeId}`);
@@ -137,19 +186,24 @@ const ProgrammePage = ({ programmeId }) => {
     description: programme
       ? `${programme.name} (Jamia Millia Islamia) previous question papers by ${termWord(programme).toLowerCase()} and subject: sessionals and end-semester exams.`
       : undefined,
-    path: `/papers/${programmeId}`,
-    breadcrumbs: [{ name: 'Home', path: '/' }, { name: 'Course papers', path: '/papers' }, ...(programme ? [{ name: programme.name, path: `/papers/${programmeId}` }] : [])],
+    path: `/papers/programme/${programmeId}`,
+    breadcrumbs: [{ name: 'Home', path: '/' }, { name: 'Course papers', path: '/papers' }, ...(programme ? [{ name: programme.department.name, path: `/papers/department/${programme.department.id}` }, { name: programme.name, path: `/papers/programme/${programmeId}` }] : [])],
   });
 
   return (
     <>
-      <Crumbs items={[{ label: 'Course papers', to: '/papers' }, { label: programme?.name ?? '…' }]} />
+      <Crumbs items={[
+        { label: 'Course papers', to: '/papers' },
+        { label: programme?.faculty?.name ?? '…', to: programme ? `/papers#faculty-${programme.faculty.id}` : undefined },
+        { label: programme?.department?.name ?? '…', to: programme ? `/papers/department/${programme.department.id}` : undefined },
+        { label: programme?.name ?? '…' },
+      ]} />
       <Status loading={loading} error={error} />
       {programme && (
         <>
           <header className="mb-6">
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{programme.name}</h1>
-            <p className="mt-1 text-gray-600 dark:text-gray-300">{[programme.department, programme.faculty].filter(Boolean).join(' · ')}</p>
+            <p className="mt-1 text-gray-600 dark:text-gray-300">{programme.department.name} · {programme.faculty.name}</p>
           </header>
           <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label={termWord(programme)}>
             {data.terms.map((t) => (
@@ -162,7 +216,7 @@ const ProgrammePage = ({ programmeId }) => {
           {current?.subjects.length ? (
             <div className="grid gap-3 sm:grid-cols-2">
               {current.subjects.map((s) => (
-                <Link key={s.id} to={`/papers/${programme.id}/${s.id}`} className={`${card} flex items-center gap-4 hover:border-emerald-600`}>
+                <Link key={s.id} to={`/papers/programme/${programme.id}/${s.id}`} className={`${card} flex items-center gap-4 hover:border-emerald-600`}>
                   <Layers className="h-6 w-6 flex-shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-gray-900 dark:text-white">{s.title}</span>
@@ -183,7 +237,7 @@ const ProgrammePage = ({ programmeId }) => {
   );
 };
 
-// ---- 3. One subject's papers ----------------------------------------------------
+// ---- 4. One subject's papers ----------------------------------------------------
 
 const SubjectPage = ({ programmeId, subjectId }) => {
   const { loading, data, error } = useLoad(`/api/papers/programmes/${programmeId}/subjects/${subjectId}`);
@@ -197,7 +251,7 @@ const SubjectPage = ({ programmeId, subjectId }) => {
     description: subject
       ? `${subject.title}${subject.code ? ` (${subject.code})` : ''} previous question papers for ${programme.name}, Jamia Millia Islamia, by session and exam.`
       : undefined,
-    path: `/papers/${programmeId}/${subjectId}`,
+    path: `/papers/programme/${programmeId}/${subjectId}`,
   });
 
   const sessions = (data?.sessions ?? []).filter((s) => session === 'all' || s.session === session);
@@ -205,7 +259,12 @@ const SubjectPage = ({ programmeId, subjectId }) => {
 
   return (
     <>
-      <Crumbs items={[{ label: 'Course papers', to: '/papers' }, { label: programme?.name ?? '…', to: `/papers/${programmeId}${subject ? `?sem=${subject.terms[0]}` : ''}` }, { label: subject?.title ?? '…' }]} />
+      <Crumbs items={[
+        { label: 'Course papers', to: '/papers' },
+        { label: programme?.department?.name ?? '…', to: programme ? `/papers/department/${programme.department.id}` : undefined },
+        { label: programme?.name ?? '…', to: `/papers/programme/${programmeId}${subject ? `?sem=${subject.terms[0]}` : ''}` },
+        { label: subject?.title ?? '…' },
+      ]} />
       <Status loading={loading} error={error} />
       {subject && (
         <>
@@ -272,7 +331,7 @@ const SubjectPage = ({ programmeId, subjectId }) => {
               </section>
             ))}
           </div>
-          <Link to={`/papers/${programmeId}?sem=${subject.terms[0]}`} className="mt-8 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
+          <Link to={`/papers/programme/${programmeId}?sem=${subject.terms[0]}`} className="mt-8 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Other subjects
           </Link>
         </>
@@ -281,17 +340,22 @@ const SubjectPage = ({ programmeId, subjectId }) => {
   );
 };
 
-/** /papers, /papers/:programmeId and /papers/:programmeId/:subjectId */
+/**
+ * /papers, /papers/department/:departmentId, /papers/programme/:programmeId
+ * and /papers/programme/:programmeId/:subjectId
+ */
 const Papers = () => {
-  const { programmeId, subjectId } = useParams();
+  const { departmentId, programmeId, subjectId } = useParams();
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       {subjectId ? (
         <SubjectPage programmeId={programmeId} subjectId={subjectId} />
       ) : programmeId ? (
         <ProgrammePage programmeId={programmeId} />
+      ) : departmentId ? (
+        <DepartmentPage departmentId={departmentId} />
       ) : (
-        <ProgrammeList />
+        <FacultyList />
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { listAdminPapers, replacePaperFile, updatePaper } from '../../../utils/adminApi';
 import {
-  ACCEPT, MAX_FILE_BYTES, button, card, errorText, fileSize, ghost, input, recentSessions, td, th, termName,
+  ACCEPT, MAX_FILE_BYTES, button, card, errorText, fileSize, ghost, input, programmeGroups, recentSessions, td, th, termName,
 } from './shared';
 
 /** Find, edit, replace the file of, unpublish or republish papers. */
@@ -56,7 +56,9 @@ const ManagePapers = ({ catalogue, refreshKey, onSuccess, onError }) => {
         <h3 className="text-lg font-bold text-gray-900 dark:text-white flex-1">{data.total} papers</h3>
         <select className={`${input} !w-64`} value={filter.programmeId} onChange={(e) => { setPage(1); setFilter({ ...filter, programmeId: e.target.value }); }}>
           <option value="">All programmes</option>
-          {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {programmeGroups(programmes).map(([group, list]) => (
+            <optgroup key={group} label={group}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+          ))}
         </select>
         <select className={`${input} !w-36`} value={filter.session} onChange={(e) => { setPage(1); setFilter({ ...filter, session: e.target.value }); }}>
           <option value="">Any session</option>

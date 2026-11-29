@@ -35,12 +35,22 @@ export const getCatalogue = async (req, res, next) => {
     const code = req.query.university || universities.find((u) => u.isActive)?.code || universities[0]?.code;
     const university = universities.find((u) => u.code === code);
     if (!university) {
-      return res.status(200).json(new ApiResponse(200, { universities, university: null, programmes: [], subjects: [], examTypes: [] }, "No universities"));
+      return res.status(200).json(new ApiResponse(200, { universities, university: null, faculties: [], programmes: [], subjects: [], examTypes: [] }, "No universities"));
     }
-    const [programmes, subjects, examTypes] = await Promise.all([
+    const [faculties, programmes, subjects, examTypes] = await Promise.all([
+      prisma.faculty.findMany({
+        where: { universityId: university.id },
+        include: {
+          departments: {
+            include: { _count: { select: { programmes: true } } },
+            orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+          },
+        },
+        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+      }),
       prisma.programme.findMany({
         where: { universityId: university.id },
-        include: { examTypes: true, _count: { select: { papers: true } } },
+        include: { examTypes: true, department: { include: { faculty: true } }, _count: { select: { papers: true } } },
         orderBy: { name: "asc" },
       }),
       prisma.subject.findMany({
@@ -56,8 +66,15 @@ export const getCatalogue = async (req, res, next) => {
     res.status(200).json(new ApiResponse(200, {
       universities,
       university,
-      programmes: programmes.map(({ examTypes: et, _count, ...p }) => ({
+      faculties: faculties.map(({ departments, ...f }) => ({
+        ...f,
+        departments: departments.map(({ _count, ...d }) => ({ ...d, programmeCount: _count.programmes })),
+      })),
+      programmes: programmes.map(({ examTypes: et, _count, department, ...p }) => ({
         ...p,
+        departmentName: department.name,
+        facultyId: department.facultyId,
+        facultyName: department.faculty.name,
         examTypeIds: et.map((e) => e.examTypeId),
         paperCount: _count.papers,
       })),
@@ -106,11 +123,88 @@ export const updateUniversity = async (req, res, next) => {
   }
 };
 
-const readProgramme = async (b) => {
+// ---- Faculties and departments --------------------------------------------
+
+const readFaculty = (b) => {
   const universityId = int(b.universityId);
   const name = str(b.name, 150);
-  const durationTerms = int(b.durationTerms);
   if (!universityId) return { error: "University is required" };
+  if (!name) return { error: "Name is required, e.g. Faculty of Engineering and Technology" };
+  return { data: { universityId, name, displayOrder: int(b.displayOrder) ?? 0, isActive: bool(b.isActive, true) } };
+};
+
+export const createFaculty = async (req, res, next) => {
+  const { data, error } = readFaculty(req.body ?? {});
+  if (error) return next(new ApiError(400, error));
+  try {
+    const f = await prisma.faculty.create({ data });
+    res.status(201).json(new ApiResponse(201, { faculty: f }, "Faculty added"));
+  } catch (e) {
+    next(conflict(e, "A faculty with this name"));
+  }
+};
+
+export const updateFaculty = async (req, res, next) => {
+  const { data, error } = readFaculty(req.body ?? {});
+  if (error) return next(new ApiError(400, error));
+  try {
+    const f = await prisma.faculty.update({ where: { id: Number(req.params.id) }, data });
+    res.status(200).json(new ApiResponse(200, { faculty: f }, "Faculty updated"));
+  } catch (e) {
+    if (e.code === "P2025") return next(new ApiError(404, "Faculty not found"));
+    next(conflict(e, "A faculty with this name"));
+  }
+};
+
+const readDepartment = async (b) => {
+  const facultyId = int(b.facultyId);
+  const name = str(b.name, 150);
+  if (!facultyId) return { error: "Faculty is required" };
+  if (!name) return { error: "Name is required, e.g. Department of Computer Engineering" };
+  const faculty = await prisma.faculty.findUnique({ where: { id: facultyId } });
+  if (!faculty) return { error: "Faculty not found" };
+  return { faculty, data: { facultyId, name, displayOrder: int(b.displayOrder) ?? 0, isActive: bool(b.isActive, true) } };
+};
+
+export const createDepartment = async (req, res, next) => {
+  try {
+    const { data, error } = await readDepartment(req.body ?? {});
+    if (error) return next(new ApiError(400, error));
+    const d = await prisma.department.create({ data });
+    res.status(201).json(new ApiResponse(201, { department: d }, "Department added"));
+  } catch (e) {
+    next(conflict(e, "A department with this name in that faculty"));
+  }
+};
+
+/** Moving a department to another faculty keeps its programmes with it. */
+export const updateDepartment = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const existing = await prisma.department.findUnique({ where: { id }, include: { faculty: true } });
+    if (!existing) return next(new ApiError(404, "Department not found"));
+    const { data, faculty, error } = await readDepartment(req.body ?? {});
+    if (error) return next(new ApiError(400, error));
+    if (faculty.universityId !== existing.faculty.universityId) {
+      return next(new ApiError(400, "A department cannot move to another university"));
+    }
+    const d = await prisma.department.update({ where: { id }, data });
+    res.status(200).json(new ApiResponse(200, { department: d }, "Department updated"));
+  } catch (e) {
+    next(conflict(e, "A department with this name in that faculty"));
+  }
+};
+
+// ---- Programmes --------------------------------------------------------------
+
+const readProgramme = async (b) => {
+  const departmentId = int(b.departmentId);
+  const name = str(b.name, 150);
+  const durationTerms = int(b.durationTerms);
+  if (!departmentId) return { error: "Department is required" };
+  const department = await prisma.department.findUnique({ where: { id: departmentId }, include: { faculty: true } });
+  if (!department) return { error: "Department not found" };
+  const universityId = department.faculty.universityId;
   if (!name) return { error: "Name is required" };
   if (!LEVELS.includes(b.level)) return { error: "Unknown level" };
   if (!TERM_TYPES.includes(b.termType)) return { error: "Choose semester or annual" };
@@ -121,9 +215,8 @@ const readProgramme = async (b) => {
   return {
     data: {
       universityId,
+      departmentId,
       name,
-      faculty: str(b.faculty, 150),
-      department: str(b.department, 150),
       level: b.level,
       termType: b.termType,
       durationTerms,

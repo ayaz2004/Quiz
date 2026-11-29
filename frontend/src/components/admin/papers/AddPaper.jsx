@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { uploadPaper } from '../../../utils/adminApi';
 import {
-  ACCEPT, MAX_FILE_BYTES, button, card, currentSession, errorText, fileSize, input, label, recentSessions, termName,
+  ACCEPT, MAX_FILE_BYTES, button, card, currentSession, errorText, fileSize, input, label, programmeGroups, recentSessions, termName,
 } from './shared';
 
 const CHECKS = [
@@ -87,7 +87,9 @@ const AddPaper = ({ catalogue, onUploaded, onSuccess, onError }) => {
           <select id="paper-programme" className={input} value={form.programmeId} required
             onChange={(e) => set({ programmeId: e.target.value, term: '', subjectId: '', examTypeId: '' })}>
             <option value="">Choose a programme</option>
-            {active.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {programmeGroups(active).map(([group, list]) => (
+              <optgroup key={group} label={group}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+            ))}
           </select>
         </div>
         <div>

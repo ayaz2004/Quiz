@@ -4,14 +4,18 @@ import { ApiError } from "../utils/error.js";
 import { isEnabled } from "../services/featureFlags.js";
 import { bySessionDesc, paperDeliveryUrl, toPublicPaper } from "../services/papers.js";
 
-// Read-only routes for students. Only published papers of active
-// universities, programmes and subjects are visible.
+// Read-only routes for students. They browse Faculty -> Department ->
+// Programme -> Semester -> Subject. Only published papers of active
+// universities, faculties, departments, programmes and subjects are visible.
+
+const visibleDepartment = { isActive: true, faculty: { isActive: true } };
 
 const visibleProgramme = (id) =>
   prisma.programme.findFirst({
-    where: { id, isActive: true, university: { isActive: true } },
+    where: { id, isActive: true, university: { isActive: true }, department: visibleDepartment },
     include: {
       university: { select: { code: true, name: true } },
+      department: { include: { faculty: true } },
       examTypes: { include: { examType: true } },
     },
   });
@@ -20,8 +24,8 @@ const programmeOut = (p) => ({
   id: p.id,
   university: p.university?.code,
   name: p.name,
-  faculty: p.faculty,
-  department: p.department,
+  department: p.department ? { id: p.department.id, name: p.department.name } : null,
+  faculty: p.department?.faculty ? { id: p.department.faculty.id, name: p.department.faculty.name } : null,
   level: p.level,
   termType: p.termType,
   durationTerms: p.durationTerms,
@@ -79,6 +83,82 @@ export const listUniversities = async (req, res, next) => {
   }
 };
 
+const publishedCount = { _count: { select: { papers: { where: { status: "published" } } } } };
+
+/**
+ * GET /api/papers/:university/faculties
+ * Every faculty with its departments, and how many programmes and papers
+ * each department has.
+ */
+export const listFaculties = async (req, res, next) => {
+  try {
+    const university = await prisma.university.findFirst({
+      where: { code: req.params.university, isActive: true },
+    });
+    if (!university) return next(new ApiError(404, "Unknown university"));
+    const faculties = await prisma.faculty.findMany({
+      where: { universityId: university.id, isActive: true },
+      orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+      include: {
+        departments: {
+          where: { isActive: true },
+          orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+          include: { programmes: { where: { isActive: true }, select: { id: true, ...publishedCount } } },
+        },
+      },
+    });
+    res.status(200).json(new ApiResponse(200, {
+      university: { code: university.code, name: university.name },
+      faculties: faculties.map((f) => ({
+        id: f.id,
+        name: f.name,
+        departments: f.departments.map((d) => ({
+          id: d.id,
+          name: d.name,
+          programmeCount: d.programmes.length,
+          paperCount: d.programmes.reduce((n, p) => n + p._count.papers, 0),
+        })),
+      })),
+    }, "Faculties fetched"));
+  } catch (error) {
+    next(new ApiError(500, error.message || "Error fetching faculties"));
+  }
+};
+
+/**
+ * GET /api/papers/departments/:id
+ * A department and its programmes.
+ */
+export const getDepartment = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return next(new ApiError(400, "Invalid department ID"));
+    const d = await prisma.department.findFirst({
+      where: { id, ...visibleDepartment, faculty: { isActive: true, university: { isActive: true } } },
+      include: {
+        faculty: { include: { university: { select: { code: true, name: true } } } },
+        programmes: {
+          where: { isActive: true },
+          include: { university: { select: { code: true } }, ...publishedCount },
+          orderBy: [{ level: "desc" }, { name: "asc" }],
+        },
+      },
+    });
+    if (!d) return next(new ApiError(404, "Department not found"));
+    res.status(200).json(new ApiResponse(200, {
+      university: d.faculty.university,
+      faculty: { id: d.faculty.id, name: d.faculty.name },
+      department: { id: d.id, name: d.name },
+      programmes: d.programmes.map((p) => ({
+        ...programmeOut({ ...p, department: { ...d, faculty: d.faculty } }),
+        paperCount: p._count.papers,
+      })),
+    }, "Department fetched"));
+  } catch (error) {
+    next(new ApiError(500, error.message || "Error fetching department"));
+  }
+};
+
 /**
  * GET /api/papers/:university/programmes
  */
@@ -89,8 +169,12 @@ export const listProgrammes = async (req, res, next) => {
     });
     if (!university) return next(new ApiError(404, "Unknown university"));
     const programmes = await prisma.programme.findMany({
-      where: { universityId: university.id, isActive: true },
-      include: { _count: { select: { papers: { where: { status: "published" } } } }, university: { select: { code: true } } },
+      where: { universityId: university.id, isActive: true, department: visibleDepartment },
+      include: {
+        ...publishedCount,
+        university: { select: { code: true } },
+        department: { include: { faculty: true } },
+      },
       orderBy: [{ level: "desc" }, { name: "asc" }],
     });
     res.status(200).json(new ApiResponse(200, {

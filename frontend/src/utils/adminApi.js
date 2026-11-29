@@ -549,6 +549,8 @@ const catalogueSave = (kind) => async (item) => {
 };
 
 export const saveUniversity = catalogueSave('universities');
+export const saveFaculty = catalogueSave('faculties');
+export const saveDepartment = catalogueSave('departments');
 export const saveProgramme = catalogueSave('programmes');
 export const saveSubject = catalogueSave('subjects');
 export const saveExamType = catalogueSave('exam-types');

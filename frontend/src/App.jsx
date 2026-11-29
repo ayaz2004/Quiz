@@ -44,8 +44,9 @@ export default function App() {
             <Route path="quizzes" element={<Quizzes />} />
             <Route path="scholarships" element={<Scholarships />} />
             <Route path="papers" element={<Papers />} />
-            <Route path="papers/:programmeId" element={<Papers />} />
-            <Route path="papers/:programmeId/:subjectId" element={<Papers />} />
+            <Route path="papers/department/:departmentId" element={<Papers />} />
+            <Route path="papers/programme/:programmeId" element={<Papers />} />
+            <Route path="papers/programme/:programmeId/:subjectId" element={<Papers />} />
             <Route path="scholarships/:scholarshipId" element={<ScholarshipDetails />} />
             <Route path="amu-pyq" element={<Quizzes university="AMU" />} />
             <Route path="jmi-pyq" element={<Quizzes university="JMI" />} />

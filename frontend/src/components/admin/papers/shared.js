@@ -29,6 +29,20 @@ export const recentSessions = (count = 12) => {
   return Array.from({ length: count }, (_, i) => `${start - i}-${String(start - i + 1).slice(2)}`);
 };
 
+/**
+ * <option>s for programmes, grouped under their faculty and department, so
+ * the long JMI list reads like the university's own structure.
+ */
+export const programmeGroups = (programmes) => {
+  const groups = new Map();
+  for (const p of programmes) {
+    const key = `${p.facultyName} · ${p.departmentName}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+};
+
 export const LEVEL_NAMES = { school: 'School', diploma: 'Diploma', ug: 'UG', pg: 'PG', phd: 'PhD' };
 
 export const fileSize = (bytes) =>

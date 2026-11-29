@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { saveExamType, saveProgramme, saveSubject, saveUniversity } from '../../../utils/adminApi';
-import { LEVEL_NAMES, button, card, errorText, ghost, input, label, td, th, termName } from './shared';
+import { saveDepartment, saveExamType, saveFaculty, saveProgramme, saveSubject, saveUniversity } from '../../../utils/adminApi';
+import { LEVEL_NAMES, button, card, errorText, ghost, input, label, programmeGroups, td, th, termName } from './shared';
 
 const Section = ({ title, hint, children, action }) => (
   <div className={card}>
@@ -25,11 +25,14 @@ const Active = ({ value }) => (
 Active.propTypes = { value: PropTypes.bool };
 
 /**
- * Universities, exam types, programmes and subjects. Everything students
- * can filter by is set up here before papers are added.
+ * Universities, exam types, faculties and departments, programmes and
+ * subjects: Faculty -> Department -> Programme -> Semester -> Subject.
+ * Everything students browse by is set up here before papers are added.
  */
 const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
-  const { universities, university, programmes, subjects, examTypes, levels, termTypes } = catalogue;
+  const { universities, university, faculties, programmes, subjects, examTypes, levels, termTypes } = catalogue;
+  const [facForm, setFacForm] = useState(null);
+  const [depForm, setDepForm] = useState(null);
   const [uniForm, setUniForm] = useState(null);
   const [examForm, setExamForm] = useState(null);
   const [progForm, setProgForm] = useState(null);
@@ -114,9 +117,61 @@ const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
       </Section>
 
       <Section
+        title="Faculties and departments"
+        hint="How the university is organised. Students pick a faculty, then a department, then a programme."
+        action={<button type="button" className={ghost} onClick={() => setFacForm({ universityId: university.id, name: '', displayOrder: faculties.length + 1, isActive: true })}>Add faculty</button>}
+      >
+        {facForm && (
+          <form className="grid md:grid-cols-6 gap-3 mb-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-900/40 items-end" onSubmit={(e) => { e.preventDefault(); run(saveFaculty, facForm, setFacForm, facForm.name); }}>
+            <div className="md:col-span-3"><label className={label}>Faculty name</label><input className={input} value={facForm.name} placeholder="Faculty of Engineering and Technology" onChange={(e) => setFacForm({ ...facForm, name: e.target.value })} required /></div>
+            <div><label className={label}>Order</label><input type="number" className={input} value={facForm.displayOrder} onChange={(e) => setFacForm({ ...facForm, displayOrder: e.target.value })} /></div>
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 pb-2"><input type="checkbox" checked={facForm.isActive} onChange={(e) => setFacForm({ ...facForm, isActive: e.target.checked })} />Shown</label>
+            <div className="flex gap-3"><button className={button} disabled={busy}>Save</button><button type="button" className={ghost} onClick={() => setFacForm(null)}>Cancel</button></div>
+          </form>
+        )}
+        {depForm && (
+          <form className="grid md:grid-cols-6 gap-3 mb-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-900/40 items-end" onSubmit={(e) => { e.preventDefault(); run(saveDepartment, depForm, setDepForm, depForm.name); }}>
+            <div className="md:col-span-2"><label className={label}>Faculty</label>
+              <select className={input} value={depForm.facultyId} onChange={(e) => setDepForm({ ...depForm, facultyId: Number(e.target.value) })}>
+                {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </div>
+            <div className="md:col-span-2"><label className={label}>Department name</label><input className={input} value={depForm.name} placeholder="Department of Computer Engineering" onChange={(e) => setDepForm({ ...depForm, name: e.target.value })} required /></div>
+            <div><label className={label}>Order</label><input type="number" className={input} value={depForm.displayOrder} onChange={(e) => setDepForm({ ...depForm, displayOrder: e.target.value })} /></div>
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 pb-2"><input type="checkbox" checked={depForm.isActive} onChange={(e) => setDepForm({ ...depForm, isActive: e.target.checked })} />Shown</label>
+            <div className="md:col-span-6 flex gap-3"><button className={button} disabled={busy}>Save</button><button type="button" className={ghost} onClick={() => setDepForm(null)}>Cancel</button></div>
+          </form>
+        )}
+        <div className="grid lg:grid-cols-2 gap-4">
+          {faculties.map((f) => (
+            <div key={f.id} className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+              <div className="flex items-start gap-2 mb-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 dark:text-white">{f.name}</p>
+                  {!f.isActive && <p className="text-xs text-gray-400">Hidden from students</p>}
+                </div>
+                <button type="button" className={ghost} onClick={() => setFacForm(f)}>Edit</button>
+              </div>
+              <ul className="text-sm space-y-1">
+                {f.departments.map((d) => (
+                  <li key={d.id} className="flex items-center gap-2">
+                    <span className={`flex-1 ${d.isActive ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 line-through'}`}>{d.name}</span>
+                    <span className="text-xs text-gray-500">{d.programmeCount} {d.programmeCount === 1 ? 'programme' : 'programmes'}</span>
+                    <button type="button" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400" onClick={() => setDepForm({ ...d })}>Edit</button>
+                  </li>
+                ))}
+                {f.departments.length === 0 && <li className="text-gray-400">No departments yet</li>}
+              </ul>
+              <button type="button" className={`${ghost} mt-2 !px-0`} onClick={() => setDepForm({ facultyId: f.id, name: '', displayOrder: f.departments.length + 1, isActive: true })}>Add department</button>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section
         title="Programmes"
-        hint="Degrees such as B.Tech Computer Engineering. Annual programmes (B.Arch, BDS) count years instead of semesters."
-        action={<button type="button" className={ghost} onClick={() => setProgForm({ universityId: university.id, name: '', faculty: '', department: '', level: 'ug', termType: 'semester', durationTerms: 8, isActive: true, examTypeIds: [] })}>Add programme</button>}
+        hint="Degrees such as B.Tech Computer Engineering, each run by a department. Annual programmes (B.Arch, BDS) count years instead of semesters."
+        action={<button type="button" className={ghost} onClick={() => setProgForm({ universityId: university.id, departmentId: '', name: '', level: 'ug', termType: 'semester', durationTerms: 8, isActive: true, examTypeIds: [] })}>Add programme</button>}
       >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -124,13 +179,13 @@ const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
             <tbody>
               {programmes.map((p) => (
                 <tr key={p.id} className="border-t border-gray-100 dark:border-gray-700">
-                  <td className={td}><div className="font-medium">{p.name}</div><div className="text-xs text-gray-500">{[p.faculty, p.department].filter(Boolean).join(' · ')}</div></td>
+                  <td className={td}><div className="font-medium">{p.name}</div><div className="text-xs text-gray-500">{p.departmentName} · {p.facultyName}</div></td>
                   <td className={td}>{LEVEL_NAMES[p.level] ?? p.level}</td>
                   <td className={td}>{p.durationTerms} {p.termType === 'annual' ? 'years' : 'semesters'}</td>
                   <td className={td}>{examTypes.filter((e) => p.examTypeIds.includes(e.id)).map((e) => e.label).join(', ') || '—'}</td>
                   <td className={td}>{p.paperCount}</td>
                   <td className={td}><Active value={p.isActive} /></td>
-                  <td className={`${td} text-right`}><button type="button" className={ghost} onClick={() => setProgForm({ ...p, faculty: p.faculty ?? '', department: p.department ?? '' })}>Edit</button></td>
+                  <td className={`${td} text-right`}><button type="button" className={ghost} onClick={() => setProgForm({ ...p })}>Edit</button></td>
                 </tr>
               ))}
             </tbody>
@@ -139,8 +194,16 @@ const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
         {progForm && (
           <form className="grid md:grid-cols-6 gap-3 mt-4" onSubmit={(e) => { e.preventDefault(); run(saveProgramme, progForm, setProgForm, progForm.name); }}>
             <div className="md:col-span-3"><label className={label}>Name</label><input className={input} value={progForm.name} placeholder="B.Tech Computer Engineering" onChange={(e) => setProgForm({ ...progForm, name: e.target.value })} required /></div>
-            <div className="md:col-span-3"><label className={label}>Faculty</label><input className={input} value={progForm.faculty} onChange={(e) => setProgForm({ ...progForm, faculty: e.target.value })} /></div>
-            <div className="md:col-span-3"><label className={label}>Department</label><input className={input} value={progForm.department} onChange={(e) => setProgForm({ ...progForm, department: e.target.value })} /></div>
+            <div className="md:col-span-3"><label className={label}>Department</label>
+              <select className={input} value={progForm.departmentId} required onChange={(e) => setProgForm({ ...progForm, departmentId: Number(e.target.value) })}>
+                <option value="">Choose the department that runs it</option>
+                {faculties.map((f) => (
+                  <optgroup key={f.id} label={f.name}>
+                    {f.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
             <div><label className={label}>Level</label><select className={input} value={progForm.level} onChange={(e) => setProgForm({ ...progForm, level: e.target.value })}>{levels.map((l) => <option key={l} value={l}>{LEVEL_NAMES[l] ?? l}</option>)}</select></div>
             <div><label className={label}>Runs by</label><select className={input} value={progForm.termType} onChange={(e) => setProgForm({ ...progForm, termType: e.target.value })}>{termTypes.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
             <div><label className={label}>{progForm.termType === 'annual' ? 'Years' : 'Semesters'}</label><input type="number" min="1" max="14" className={input} value={progForm.durationTerms} onChange={(e) => setProgForm({ ...progForm, durationTerms: e.target.value })} required /></div>
@@ -170,7 +233,9 @@ const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
         <div className="flex flex-wrap gap-3 mb-4">
           <select className={`${input} !w-72`} value={subjFilter.programmeId} onChange={(e) => setSubjFilter({ programmeId: e.target.value, term: '' })}>
             <option value="">All programmes</option>
-            {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {programmeGroups(programmes).map(([group, list]) => (
+              <optgroup key={group} label={group}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+            ))}
           </select>
           {filterProg && (
             <select className={`${input} !w-48`} value={subjFilter.term} onChange={(e) => setSubjFilter({ ...subjFilter, term: e.target.value })}>
@@ -192,7 +257,9 @@ const PaperCatalogue = ({ catalogue, onChanged, onSuccess, onError }) => {
                 return (
                   <div key={i} className="flex flex-wrap gap-3 items-center">
                     <select className={`${input} !w-72`} value={l.programmeId} onChange={(e) => setLink({ programmeId: Number(e.target.value), term: 1 })}>
-                      {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      {programmeGroups(programmes).map(([group, list]) => (
+                        <optgroup key={group} label={group}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+                      ))}
                     </select>
                     <select className={`${input} !w-40`} value={l.term} onChange={(e) => setLink({ term: Number(e.target.value) })}>
                       {Array.from({ length: prog?.durationTerms ?? 8 }, (_, k) => <option key={k + 1} value={k + 1}>{termName(prog, k + 1)}</option>)}
