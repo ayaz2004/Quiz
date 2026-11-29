@@ -49,6 +49,7 @@ model User {
   studyProfile       StudyProfile?
   sessions           Session[]
   attendanceBackup   AttendanceBackup?
+  uploadedPapers     Paper[]
 }
 
 // One row per signed-in device. User.accessToken/sessionToken are still
@@ -279,6 +280,158 @@ model FeatureLimit {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("feature_limits")
+}
+
+// ---- Course papers (university exam question papers) ---------------------
+// Every record hangs off a university, so adding AMU means adding data.
+
+model University {
+  id        Int      @id @default(autoincrement()) @map("university_id")
+  code      String   @unique @db.VarChar(20) // "jmi", "amu"
+  name      String   @db.VarChar(150)
+  isActive  Boolean  @default(false) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  programmes Programme[]
+  subjects   Subject[]
+  examTypes  ExamType[]
+
+  @@map("universities")
+}
+
+// A degree, e.g. B.Tech Computer Engineering.
+model Programme {
+  id            Int      @id @default(autoincrement()) @map("programme_id")
+  universityId  Int      @map("university_id")
+  faculty       String?  @db.VarChar(150)
+  department    String?  @db.VarChar(150)
+  name          String   @db.VarChar(150)
+  level         String   @db.VarChar(20) // ug, pg, diploma, phd, school
+  termType      String   @default("semester") @map("term_type") @db.VarChar(10) // semester or annual
+  durationTerms Int      @map("duration_terms") // 8 semesters, or 5 years when annual
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  university University          @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  subjects   ProgrammeSubject[]
+  examTypes  ProgrammeExamType[]
+  papers     Paper[]
+
+  @@unique([universityId, name])
+  @@map("programmes")
+}
+
+// One course. Identified by its own ID: universities reuse course codes.
+model Subject {
+  id           Int      @id @default(autoincrement()) @map("subject_id")
+  universityId Int      @map("university_id")
+  code         String?  @db.VarChar(30)
+  title        String   @db.VarChar(200)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  university University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  programmes ProgrammeSubject[]
+  papers     Paper[]
+
+  @@index([universityId])
+  @@map("subjects")
+}
+
+// Where a subject is taught: which programme, in which semester (or year).
+// Lets branches share a subject.
+model ProgrammeSubject {
+  id          Int @id @default(autoincrement()) @map("programme_subject_id")
+  programmeId Int @map("programme_id")
+  subjectId   Int @map("subject_id")
+  term        Int // semester, or year for annual programmes
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([programmeId, subjectId, term])
+  @@index([subjectId])
+  @@map("programme_subjects")
+}
+
+// Sessional 1, End Semester... Editable: programmes assess differently.
+model ExamType {
+  id           Int      @id @default(autoincrement()) @map("exam_type_id")
+  universityId Int      @map("university_id")
+  label        String   @db.VarChar(80)
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  university University          @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  programmes ProgrammeExamType[]
+  papers     Paper[]
+
+  @@unique([universityId, label])
+  @@map("exam_types")
+}
+
+// Which exam types a programme has (what the upload form offers).
+model ProgrammeExamType {
+  programmeId Int @map("programme_id")
+  examTypeId  Int @map("exam_type_id")
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  examType  ExamType  @relation(fields: [examTypeId], references: [id], onDelete: Cascade)
+
+  @@id([programmeId, examTypeId])
+  @@map("programme_exam_types")
+}
+
+model Paper {
+  id           Int      @id @default(autoincrement()) @map("paper_id")
+  subjectId    Int      @map("subject_id")
+  programmeId  Int      @map("programme_id")
+  examTypeId   Int      @map("exam_type_id")
+  term         Int // semester, or year for annual programmes
+  session      String   @db.VarChar(9) // academic session, e.g. "2025-26"
+  termParity   String?  @map("term_parity") @db.VarChar(4) // odd or even; null for annual
+  fileUrl      String   @map("file_url")
+  filePublicId String   @map("file_public_id") @db.VarChar(255)
+  fileType     String   @map("file_type") @db.VarChar(10) // pdf, jpg, png
+  fileSize     Int      @map("file_size")
+  fileHash     String   @unique @map("file_hash") @db.VarChar(64) // sha256
+  status       String   @default("published") @db.VarChar(12) // published, unpublished
+  note         String?  @db.VarChar(300)
+  uploadedById Int      @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  subject    Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  programme  Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  examType   ExamType  @relation(fields: [examTypeId], references: [id], onDelete: Restrict)
+  uploadedBy User      @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([subjectId, session, examTypeId, status])
+  @@index([programmeId, term, status])
+  @@map("papers")
+}
+
+// A named place on a campus map (faculty, library, gate, canteen...). The
+// campus outlines themselves are static files in data/campus.
+model CampusPlace {
+  id        Int      @id @default(autoincrement()) @map("campus_place_id")
+  campus    String   @db.VarChar(20) // key in services/campus.js, e.g. "jmi"
+  name      String   @db.VarChar(120)
+  aliases   String[] @default([]) // other names students search for
+  category  String   @db.VarChar(30)
+  lat       Float
+  lng       Float
+  note      String?  @db.VarChar(300)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([campus, name])
+  @@index([campus])
+  @@map("campus_places")
 }
 
 // Features an admin switches on or off (keys in services/featureFlags.js).

@@ -54,6 +54,16 @@ export const SEO_PAGES = {
     changefreq: 'daily',
     priority: '0.8',
   },
+  '/papers': {
+    title: 'JMI Course Question Papers',
+    description:
+      'Previous question papers of Jamia Millia Islamia (JMI) courses by programme, semester and subject: sessionals and end-semester exams, checked before publishing.',
+    heading: 'JMI course question papers',
+    summary:
+      'Jamia Millia Islamia course question papers by programme, semester, subject, session and exam, checked by the Unistia team.',
+    changefreq: 'weekly',
+    priority: '0.8',
+  },
   '/scholarships': {
     title: 'Scholarships for Students',
     description:

@@ -17,6 +17,8 @@ import bookmarkRoutes from './bookmark.route.js';
 import deviceRoutes from './device.route.js';
 import appHomeRoutes from './appHome.route.js';
 import attendanceRoutes from './attendance.route.js';
+import { campusRouter, adminCampusRouter } from './campus.route.js';
+import { paperRouter, adminPaperRouter } from './paper.route.js';
 const router = express.Router();
 
 // Mount all route modules
@@ -41,5 +43,9 @@ router.use('/bookmarks', bookmarkRoutes);
 router.use('/devices', deviceRoutes);
 router.use('/app', appHomeRoutes);
 router.use('/attendance', attendanceRoutes);
+router.use('/campus', campusRouter);
+router.use('/admin', adminCampusRouter);
+router.use('/papers', paperRouter);
+router.use('/admin', adminPaperRouter);
 
 export default router;

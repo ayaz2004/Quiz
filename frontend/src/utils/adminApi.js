@@ -531,6 +531,85 @@ export const updateCutoff = async (cutoffId, cutoffData) => {
   }
 };
 
+/** Course papers: catalogue (universities, programmes, subjects, exam types). */
+export const getPaperCatalogue = async (university) => {
+  const response = await axios.get(`${API_URL}/api/admin/papers/catalogue`, {
+    params: university ? { university } : {},
+    withCredentials: true,
+  });
+  return response.data;
+};
+
+const catalogueSave = (kind) => async (item) => {
+  const { id, ...body } = item;
+  const response = id
+    ? await axios.put(`${API_URL}/api/admin/papers/${kind}/${id}`, body, { withCredentials: true })
+    : await axios.post(`${API_URL}/api/admin/papers/${kind}`, body, { withCredentials: true });
+  return response.data;
+};
+
+export const saveUniversity = catalogueSave('universities');
+export const saveProgramme = catalogueSave('programmes');
+export const saveSubject = catalogueSave('subjects');
+export const saveExamType = catalogueSave('exam-types');
+
+export const listAdminPapers = async (params) => {
+  const response = await axios.get(`${API_URL}/api/admin/papers`, { params, withCredentials: true });
+  return response.data;
+};
+
+/** fields: programmeId, term, subjectId, examTypeId, session, note, confirmDuplicate. */
+export const uploadPaper = async (fields, file, onProgress) => {
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') form.append(k, v);
+  });
+  form.append('file', file);
+  const response = await axios.post(`${API_URL}/api/admin/papers`, form, {
+    withCredentials: true,
+    onUploadProgress: (e) => onProgress?.(e.total ? Math.round((e.loaded / e.total) * 100) : null),
+  });
+  return response.data;
+};
+
+export const updatePaper = async (id, fields) => {
+  const response = await axios.put(`${API_URL}/api/admin/papers/${id}`, fields, { withCredentials: true });
+  return response.data;
+};
+
+export const replacePaperFile = async (id, file) => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await axios.put(`${API_URL}/api/admin/papers/${id}/file`, form, { withCredentials: true });
+  return response.data;
+};
+
+/** Campus map outlines (public). */
+export const getCampusMap = async (campus) => {
+  const response = await axios.get(`${API_URL}/api/campus/${campus}/map`);
+  return response.data;
+};
+
+export const getAdminCampusPlaces = async (campus) => {
+  const response = await axios.get(`${API_URL}/api/admin/campus/${campus}/places`, { withCredentials: true });
+  return response.data;
+};
+
+export const createCampusPlace = async (campus, place) => {
+  const response = await axios.post(`${API_URL}/api/admin/campus/${campus}/places`, place, { withCredentials: true });
+  return response.data;
+};
+
+export const updateCampusPlace = async (id, place) => {
+  const response = await axios.put(`${API_URL}/api/admin/campus-places/${id}`, place, { withCredentials: true });
+  return response.data;
+};
+
+export const deleteCampusPlace = async (id) => {
+  const response = await axios.delete(`${API_URL}/api/admin/campus-places/${id}`, { withCredentials: true });
+  return response.data;
+};
+
 /** Feature switches (leaderboard, charging, ...). */
 export const getFeatureFlags = async () => {
   const response = await axios.get(`${API_URL}/api/admin/features`, { withCredentials: true });

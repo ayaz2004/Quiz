@@ -20,6 +20,16 @@ export const FLAGS = {
     description: "The app's class attendance tracker.",
     default: true,
   },
+  campus_map: {
+    label: "Campus map",
+    description: "The campus map with searchable places in the app.",
+    default: true,
+  },
+  papers: {
+    label: "Course papers",
+    description: "University exam question papers by programme, semester and subject, in the app and on the website.",
+    default: true,
+  },
   jmi_results: {
     label: "JMI results",
     description: "JMI result lookup and result alerts in the app.",

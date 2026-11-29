@@ -7,6 +7,7 @@ const FOOTER_LINKS = [
   { name: 'JMI PYQ', path: '/jmi-pyq' },
   { name: 'AMU PYQ', path: '/amu-pyq' },
   { name: 'JMI Results', path: '/jmi-result' },
+  { name: 'Course papers', path: '/papers' },
   { name: 'Scholarships', path: '/scholarships' },
   { name: 'About', path: '/about' },
   { name: 'Privacy', path: '/privacy' },
