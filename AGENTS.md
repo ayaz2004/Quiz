@@ -1,4 +1,4 @@
-# JMI Quiz - AGENTS.md
+# Unistia (formerly JMI Quiz) - AGENTS.md
 
 ## Quick Start
 

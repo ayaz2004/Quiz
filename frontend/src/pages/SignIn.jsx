@@ -9,7 +9,7 @@ import usePageSeo from '../hooks/usePageSeo';
 
 const SignIn = () => {
   usePageSeo({
-    title: 'Sign In | JMI Quiz',
+    title: 'Sign In | Unistia',
     description: 'Sign in to access JMI PYQ and AMU PYQ quizzes, mock tests, and your exam progress.',
     path: '/signin',
     breadcrumbs: [

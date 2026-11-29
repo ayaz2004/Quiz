@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PropTypes from 'prop-types';
+import { SUPPORT_EMAIL } from '../../config/site';
 import { purchaseQuiz } from '../../utils/quizApi';
 
 const PurchaseModal = ({ quiz, isOpen, onClose, onSuccess }) => {
@@ -171,10 +172,10 @@ const PurchaseModal = ({ quiz, isOpen, onClose, onSuccess }) => {
                 </p>
               </div>
               <a 
-                href="mailto:contact@jmiquiz.com" 
+                href={`mailto:${SUPPORT_EMAIL}`} 
                 className="text-sm font-bold text-blue-700 dark:text-blue-300 hover:underline block text-center"
               >
-                jmi123quiz@gmail.com
+                {SUPPORT_EMAIL}
               </a>
             </div>
             

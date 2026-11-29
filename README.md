@@ -1,8 +1,8 @@
-# JMI Quiz
+# Unistia
 
 An online quiz platform for JMI and AMU entrance exam preparation. Practice with previous year questions, take timed mock tests, and track your performance.
 
-**Live:** [jmiquiz.live](https://jmiquiz.live)
+**Live:** [unistia.com](https://unistia.com)
 
 ## What it does
 

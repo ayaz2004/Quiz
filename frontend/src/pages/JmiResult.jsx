@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Bell, BellOff, BookOpen, FileText, Search, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getJmiProgramNames, getJmiProgramTypes, searchJmiResults } from '../utils/jmiResultApi';
@@ -17,9 +18,7 @@ const emptySelection = { id: '', name: '' };
 
 const JmiResult = () => {
   usePageSeo({
-    title: 'JMI Results & Syllabus | Jamia Millia Islamia',
-    description: 'Find JMI entrance exam results and course syllabi easily',
-    path: '/jmi-result',
+    ...seoFor('/jmi-result'),
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Results & Syllabus', path: '/jmi-result' },

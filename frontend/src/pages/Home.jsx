@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getQuizzes } from '../utils/quizApi';
 import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 import QuizOverview from '../components/modals/QuizOverview';
 import PurchaseModal from '../components/modals/PurchaseModal';
 import BackgroundCanvas from '../components/home/BackgroundCanvas';
@@ -29,9 +30,7 @@ const describeError = (error) => {
 
 const Home = () => {
   usePageSeo({
-    title: 'JMI PYQ & AMU PYQ Quiz Platform | Home',
-    description: 'Practice JMI PYQ and AMU PYQ quizzes with mock tests and previous year questions for entrance exam preparation.',
-    path: '/',
+    ...seoFor('/'),
     breadcrumbs: [{ name: 'Home', path: '/' }],
   });
 

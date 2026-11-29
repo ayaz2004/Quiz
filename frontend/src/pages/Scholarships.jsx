@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 import { useTheme } from '../context/ThemeContext';
 import api from '../utils/api';
 import { formatScholarshipDate } from '../utils/formatScholarshipDate';
@@ -44,9 +45,7 @@ const Scholarships = () => {
   const [loading, setLoading] = useState(false);
 
   usePageSeo({
-    title: 'Scholarships | JMI Quiz',
-    description: 'Discover scholarships for school and college students with quick search, class filters, and clear application details.',
-    path: '/scholarships',
+    ...seoFor('/scholarships'),
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Scholarships', path: '/scholarships' },

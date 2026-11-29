@@ -5,8 +5,11 @@ import { HelpCircle, Send, ChevronLeft, MessageCircle, Mail } from 'lucide-react
 import { askQuestion } from '../utils/api';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import usePageSeo from '../hooks/usePageSeo';
+import { seoFor } from '../config/seoPages';
 
 const AskQuestion = () => {
+  usePageSeo(seoFor('/ask-question'));
   const navigate = useNavigate();
   const { isDark } = useTheme();
   const { isAuthenticated, user, loading: authLoading } = useAuth();
