@@ -1,5 +1,6 @@
 import prisma from "../config/db.config.js";
 import { dateOnly, istDateString } from "../utils/istDate.js";
+import { chargingEnabled } from "./featureFlags.js";
 
 // What a free plan can be limited on. Usage is read from tables the apps
 // already write (daily_activities, quiz_attempts), so nothing extra is tracked.
@@ -52,9 +53,14 @@ const usageFor = async (userId) => {
  * have used, and whether they are blocked right now.
  */
 export const entitlementsFor = async (user) => {
+  // While charging is off everything is free: no plan, no limits.
+  if (!(await chargingEnabled())) {
+    return { monetization: false, plan: "free", planExpiresAt: null, features: [] };
+  }
   const pro = isPro(user);
   const [limits, used] = await Promise.all([loadLimits(), usageFor(user.id)]);
   return {
+    monetization: true,
     plan: pro ? "pro" : "free",
     planExpiresAt: pro ? user.planExpiresAt ?? null : null,
     features: limits.map((f) => {
@@ -75,7 +81,7 @@ export const entitlementsFor = async (user) => {
 
 /** The message to show when [user] may not use [key] now, otherwise null. */
 export const featureBlockMessage = async (user, key) => {
-  if (isPro(user)) return null;
+  if (isPro(user) || !(await chargingEnabled())) return null;
   const { features } = await entitlementsFor(user);
   return features.find((f) => f.key === key)?.message ?? null;
 };

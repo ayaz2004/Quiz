@@ -4,6 +4,7 @@ import MainLayout from './layouts/MainLayout';
 import Home from './pages/Home';
 import Quizzes from './pages/Quizzes';
 import Scholarships from './pages/Scholarships';
+import Papers from './pages/Papers';
 import ScholarshipDetails from './pages/ScholarshipDetails';
 import TakeQuiz from './pages/TakeQuiz';
 import QuizResult from './pages/QuizResult';
@@ -42,6 +43,10 @@ export default function App() {
             <Route path="privacy" element={<PrivacyPolicy />} />
             <Route path="quizzes" element={<Quizzes />} />
             <Route path="scholarships" element={<Scholarships />} />
+            <Route path="papers" element={<Papers />} />
+            <Route path="papers/department/:departmentId" element={<Papers />} />
+            <Route path="papers/programme/:programmeId" element={<Papers />} />
+            <Route path="papers/programme/:programmeId/:subjectId" element={<Papers />} />
             <Route path="scholarships/:scholarshipId" element={<ScholarshipDetails />} />
             <Route path="amu-pyq" element={<Quizzes university="AMU" />} />
             <Route path="jmi-pyq" element={<Quizzes university="JMI" />} />

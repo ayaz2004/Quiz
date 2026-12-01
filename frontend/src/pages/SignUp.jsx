@@ -5,6 +5,7 @@ import axios from 'axios';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import usePageSeo from '../hooks/usePageSeo';
+import { nameError } from '../utils/userName';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -25,6 +26,8 @@ const SignUp = () => {
   const canvasRef = useRef(null);
   
   const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
     email: location.state?.email || '',
     password: '',
     confirmPassword: '',
@@ -157,6 +160,11 @@ const SignUp = () => {
 
   const validateForm = () => {
     const newErrors = {};
+
+    const first = nameError(formData.firstName, { required: true, label: 'First name' });
+    if (first) newErrors.firstName = first;
+    const last = nameError(formData.lastName, { required: false, label: 'Last name' });
+    if (last) newErrors.lastName = last;
     
     if (!formData.email) {
       newErrors.email = 'Email is required';
@@ -209,6 +217,8 @@ const SignUp = () => {
     
     try {
       const response = await axios.post(`${API_URL}/api/users/add`, {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
         email: formData.email,
         password: formData.password
       });
@@ -339,6 +349,33 @@ const SignUp = () => {
         {/* Form */}
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Input
+                label="First Name"
+                type="text"
+                name="firstName"
+                autoComplete="given-name"
+                placeholder="Ayesha"
+                maxLength={50}
+                value={formData.firstName}
+                onChange={handleChange}
+                error={errors.firstName}
+                icon={UserIcon}
+                required
+              />
+              <Input
+                label="Last Name (optional)"
+                type="text"
+                name="lastName"
+                autoComplete="family-name"
+                placeholder="Khan"
+                maxLength={50}
+                value={formData.lastName}
+                onChange={handleChange}
+                error={errors.lastName}
+              />
+            </div>
+
             <Input
               label="Email Address"
               type="email"

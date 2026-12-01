@@ -1,6 +1,7 @@
 import prisma from "../config/db.config.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
+import { chargingEnabled } from "../services/featureFlags.js";
 
 /**
  * Check if user has access to a quiz
@@ -15,8 +16,9 @@ export const checkQuizAccess = async (userId, quizId) => {
     return { hasAccess: false, reason: "Quiz not found" };
   }
 
-  // Free quizzes are accessible to everyone
-  if (!quiz.isPaid) {
+  // Free quizzes are accessible to everyone, and every quiz is free while
+  // charging is switched off.
+  if (!quiz.isPaid || !(await chargingEnabled())) {
     return { hasAccess: true, quiz };
   }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getUserStats } from '../../utils/quizApi';
+import { firstName } from '../../utils/userName';
 
 const Stat = ({ label, value }) => (
   <div className="min-w-0 rounded-xl bg-white/70 px-3 py-2 text-center dark:bg-white/5">
@@ -35,7 +36,7 @@ const WelcomeBack = () => {
 
   if (!isAuthenticated || !stats || !stats.totalAttempts) return null;
 
-  const name = user?.email?.split('@')[0];
+  const name = firstName(user);
   const accuracy = stats.overallAccuracy ?? stats.averagePercentage;
 
   return (

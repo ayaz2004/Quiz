@@ -1,4 +1,5 @@
 import prisma from "../config/db.config.js";
+import { chargingEnabled } from "../services/featureFlags.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
 import {
@@ -19,7 +20,7 @@ export const listBookmarks = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const bookmarks = await prisma.bookmark.findMany({
-      where: { userId, question: { quiz: accessibleQuizWhere(userId) } },
+      where: { userId, question: { quiz: accessibleQuizWhere(userId, await chargingEnabled()) } },
       include: { question: { include: practiceQuestionInclude } },
       orderBy: { createdAt: "desc" },
     });
@@ -46,7 +47,7 @@ export const addBookmark = async (req, res, next) => {
     if (!questionId) return next(new ApiError(400, "Invalid question ID"));
 
     const question = await prisma.question.findFirst({
-      where: { id: questionId, quiz: accessibleQuizWhere(userId) },
+      where: { id: questionId, quiz: accessibleQuizWhere(userId, await chargingEnabled()) },
       select: { id: true },
     });
     if (!question) return next(new ApiError(404, "Question not found"));

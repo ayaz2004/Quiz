@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { updateProfile, changePassword } from '../utils/api';
 import { motion } from 'framer-motion';
+import { displayName, nameError, userInitial } from '../utils/userName';
 
 const UserProfile = () => {
   const { user, refreshUser } = useAuth();
@@ -19,6 +20,8 @@ const UserProfile = () => {
   ];
 
   const [formData, setFormData] = useState({
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
     email: user?.email || '',
     phoneNumber: user?.phoneNumber || '',
     location: user?.location || '',
@@ -32,6 +35,8 @@ const UserProfile = () => {
     if (user) {
       setFormData(prev => ({
         ...prev,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
         email: user.email || '',
         phoneNumber: user.phoneNumber || '',
         location: user.location || '',
@@ -79,6 +84,19 @@ const UserProfile = () => {
       const updateData = {};
       
       // Only include fields that have changed
+      const firstError = nameError(formData.firstName, { required: Boolean(user?.firstName), label: 'First name' })
+        || nameError(formData.lastName, { required: false, label: 'Last name' });
+      if (firstError) {
+        setMessage({ type: 'error', text: firstError });
+        setLoading(false);
+        return;
+      }
+      if (formData.firstName.trim() !== (user?.firstName || '')) {
+        updateData.firstName = formData.firstName.trim();
+      }
+      if (formData.lastName.trim() !== (user?.lastName || '')) {
+        updateData.lastName = formData.lastName.trim();
+      }
       if (formData.email !== user?.email) {
         updateData.email = formData.email;
       }
@@ -214,7 +232,7 @@ const UserProfile = () => {
                     />
                   ) : (
                     <div className="w-32 h-32 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-4xl shadow-lg ring-4 ring-emerald-500/20">
-                      {user?.email?.charAt(0).toUpperCase() || 'U'}
+                      {userInitial(user)}
                     </div>
                   )}
                   {isEditing && (
@@ -234,7 +252,7 @@ const UserProfile = () => {
                 </div>
                 <div className="flex-1 text-center md:text-left">
                   <h3 className={`text-2xl font-bold ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>
-                    {user?.email?.split('@')[0]}
+                    {displayName(user)}
                   </h3>
                   <p className={`text-sm mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     {user?.email}
@@ -249,6 +267,56 @@ const UserProfile = () => {
 
               {/* Form Fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* First Name */}
+                <div>
+                  <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+                    First Name
+                  </label>
+                  <input
+                    type="text"
+                    name="firstName"
+                    autoComplete="given-name"
+                    maxLength={50}
+                    value={formData.firstName}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className={`w-full px-4 py-3 rounded-xl border-2 transition-all ${
+                      isEditing
+                        ? isDark
+                          ? 'bg-gray-700 border-gray-600 text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                          : 'bg-white border-gray-300 text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                        : isDark
+                        ? 'bg-gray-900 border-gray-700 text-gray-400 cursor-not-allowed'
+                        : 'bg-gray-50 border-gray-200 text-gray-500 cursor-not-allowed'
+                    }`}
+                  />
+                </div>
+
+                {/* Last Name */}
+                <div>
+                  <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+                    Last Name
+                  </label>
+                  <input
+                    type="text"
+                    name="lastName"
+                    autoComplete="family-name"
+                    maxLength={50}
+                    value={formData.lastName}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className={`w-full px-4 py-3 rounded-xl border-2 transition-all ${
+                      isEditing
+                        ? isDark
+                          ? 'bg-gray-700 border-gray-600 text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                          : 'bg-white border-gray-300 text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                        : isDark
+                        ? 'bg-gray-900 border-gray-700 text-gray-400 cursor-not-allowed'
+                        : 'bg-gray-50 border-gray-200 text-gray-500 cursor-not-allowed'
+                    }`}
+                  />
+                </div>
+
                 {/* Email Field */}
                 <div>
                   <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
@@ -379,6 +447,8 @@ const UserProfile = () => {
                         setIsEditing(false);
                         setFormData(prev => ({
                           ...prev,
+                          firstName: user?.firstName || '',
+                          lastName: user?.lastName || '',
                           email: user?.email || '',
                           phoneNumber: user?.phoneNumber || '',
                           location: user?.location || '',
