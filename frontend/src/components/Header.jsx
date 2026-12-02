@@ -16,6 +16,7 @@ const Header = () => {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Quizzes', path: '/quizzes' },
+    { name: 'Campus map', path: '/campus-map' },
     { name: 'Papers', path: '/papers' },
     { name: 'Scholarships', path: '/scholarships' },
     { name: 'Results & Syllabus', path: '/jmi-result' },
