@@ -73,6 +73,14 @@ export const SEO_PAGES = {
     changefreq: 'daily',
     priority: '0.8',
   },
+  '/campus-map': {
+    title: 'JMI Campus Map & Building Directions',
+    description: 'Search for buildings and places on the Jamia Millia Islamia campus map and get walking directions from your location.',
+    heading: 'JMI campus map and building directions',
+    summary: 'Search campus places by name or nickname, find their direction from your current location and open a walking route.',
+    changefreq: 'monthly',
+    priority: '0.5',
+  },
   '/ask-question': {
     title: 'Ask a Question about JMI & AMU Admissions',
     description:

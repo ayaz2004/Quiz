@@ -586,12 +586,6 @@ export const replacePaperFile = async (id, file) => {
   return response.data;
 };
 
-/** Campus map outlines (public). */
-export const getCampusMap = async (campus) => {
-  const response = await axios.get(`${API_URL}/api/campus/${campus}/map`);
-  return response.data;
-};
-
 export const getAdminCampusPlaces = async (campus) => {
   const response = await axios.get(`${API_URL}/api/admin/campus/${campus}/places`, { withCredentials: true });
   return response.data;

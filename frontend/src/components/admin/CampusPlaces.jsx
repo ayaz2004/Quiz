@@ -4,9 +4,9 @@ import {
   createCampusPlace,
   deleteCampusPlace,
   getAdminCampusPlaces,
-  getCampusMap,
   updateCampusPlace,
 } from '../../utils/adminApi';
+import { getCampusMap } from '../../utils/campusApi';
 
 const CAMPUS = 'jmi';
 const WIDTH = 1000;

@@ -22,7 +22,7 @@ export const FLAGS = {
   },
   campus_map: {
     label: "Campus map",
-    description: "The campus map with searchable places in the app.",
+    description: "Searchable campus maps and locations in the app and on the website.",
     default: true,
   },
   papers: {

@@ -10,6 +10,7 @@ import TakeQuiz from './pages/TakeQuiz';
 import QuizResult from './pages/QuizResult';
 import Attempts from './pages/Attempts';
 import About from './pages/About';
+import CampusMap from './pages/CampusMap';
 import AdminDashboard from './pages/AdminDashboard';
 import UserProfile from './pages/UserProfile';
 import SignIn from './pages/SignIn';
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="privacy" element={<PrivacyPolicy />} />
             <Route path="quizzes" element={<Quizzes />} />
             <Route path="scholarships" element={<Scholarships />} />
+            <Route path="campus-map" element={<CampusMap />} />
             <Route path="papers" element={<Papers />} />
             <Route path="papers/department/:departmentId" element={<Papers />} />
             <Route path="papers/programme/:programmeId" element={<Papers />} />
