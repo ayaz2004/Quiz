@@ -1,3 +1,4 @@
+import { searchWhere, userMatch } from "../utils/search.js";
 import prisma from "../config/db.config.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
@@ -81,6 +82,12 @@ export const getAllSuggestions = async (req, res, next) => {
     if (status && status !== 'all') {
       where.status = status;
     }
+    // ?search= matches the user's email or name, the quiz title or the text.
+    Object.assign(where, searchWhere(req.query.search, (w) => [
+      { user: { OR: userMatch(w) } },
+      { quiz: { title: { contains: w, mode: "insensitive" } } },
+      { suggestionText: { contains: w, mode: "insensitive" } },
+    ]));
 
     // Get total count and suggestions in parallel
     const [totalSuggestions, suggestions] = await Promise.all([
@@ -94,6 +101,8 @@ export const getAllSuggestions = async (req, res, next) => {
             select: {
               id: true,
               email: true,
+              firstName: true,
+              lastName: true,
               profilePhoto: true
             }
           },

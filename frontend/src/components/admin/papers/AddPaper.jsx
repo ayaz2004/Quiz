@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { FileImage, FileText, UploadCloud, X } from 'lucide-react';
 import PropTypes from 'prop-types';
 import { uploadPaper } from '../../../utils/adminApi';
 import {
@@ -25,6 +26,8 @@ const AddPaper = ({ catalogue, onUploaded, onSuccess, onError }) => {
   const [checks, setChecks] = useState(CHECKS.map(() => false));
   const [progress, setProgress] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef(null);
 
   const active = programmes.filter((p) => p.isActive);
   const programme = programmes.find((p) => p.id === Number(form.programmeId));
@@ -36,6 +39,7 @@ const AddPaper = ({ catalogue, onUploaded, onSuccess, onError }) => {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const pickFile = (f) => {
+    if (fileInput.current) fileInput.current.value = '';
     if (!f) return setFile(null);
     if (f.size > MAX_FILE_BYTES) {
       onError(`${f.name} is ${fileSize(f.size)}. The limit is 10 MB.`);
@@ -130,10 +134,54 @@ const AddPaper = ({ catalogue, onUploaded, onSuccess, onError }) => {
             onChange={(e) => set({ note: e.target.value })} />
         </div>
         <div className="md:col-span-2">
-          <label className={label} htmlFor="paper-file">File</label>
-          <input id="paper-file" type="file" accept={ACCEPT} className="text-sm text-gray-700 dark:text-gray-300"
+          <span className={label}>File</span>
+          <input id="paper-file" ref={fileInput} type="file" accept={ACCEPT} className="sr-only"
             onChange={(e) => pickFile(e.target.files?.[0])} />
-          {file && <p className="text-xs text-gray-500 mt-1">{file.name}, {fileSize(file.size)}</p>}
+          {file ? (
+            <div className="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20">
+              <div className="shrink-0 w-11 h-11 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center shadow-sm">
+                {file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+                  ? <FileText className="w-6 h-6 text-red-500" />
+                  : <FileImage className="w-6 h-6 text-sky-500" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-gray-900 dark:text-white truncate" title={file.name}>{file.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{fileSize(file.size)}</p>
+              </div>
+              <label htmlFor="paper-file" className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
+                Change
+              </label>
+              <button type="button" onClick={() => pickFile(null)} disabled={busy} aria-label="Remove file"
+                className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-white dark:hover:bg-gray-800 disabled:opacity-50">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <label
+              htmlFor="paper-file"
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); pickFile(e.dataTransfer.files?.[0]); }}
+              className={`flex flex-col items-center justify-center gap-2 px-4 py-8 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center ${
+                dragging
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
+                  : 'border-gray-300 dark:border-gray-600 hover:border-emerald-400 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                <UploadCloud className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <p className="text-sm text-gray-700 dark:text-gray-300">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">Choose a file</span> or drag it here
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">PDF, JPG or PNG · up to 10 MB</p>
+            </label>
+          )}
+          {progress !== null && (
+            <div className="mt-2 h-1.5 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all" style={{ width: `${progress}%` }} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -148,7 +196,10 @@ const AddPaper = ({ catalogue, onUploaded, onSuccess, onError }) => {
       </fieldset>
 
       <div className="flex items-center gap-4">
-        <button type="submit" className={button} disabled={!ready || busy}>{busy ? 'Uploading…' : 'Publish paper'}</button>
+        <button type="submit" className={`${button} inline-flex items-center gap-2`} disabled={!ready || busy}>
+          <UploadCloud className="w-4 h-4" />
+          {busy ? 'Uploading…' : 'Publish paper'}
+        </button>
         {progress !== null && <span className="text-sm text-gray-500">{progress}%</span>}
       </div>
     </form>

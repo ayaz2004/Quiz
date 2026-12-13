@@ -95,6 +95,7 @@ const AdminDashboard = () => {
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
 
   useEffect(() => {
     if (tab === 'users') {
@@ -107,13 +108,13 @@ const AdminDashboard = () => {
       fetchScholarshipCategories();
       fetchScholarships(scholarshipSearch);
     }
-  }, [tab, currentPage, activeSearch, scholarshipSearch]);
+  }, [tab, currentPage, activeSearch, scholarshipSearch, userSearch]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
 
-      const response = await getAllUsers(currentPage, 10);
+      const response = await getAllUsers(currentPage, 10, userSearch);
       const payload = response.data || {};
 
       setUsers(payload.users || []);
@@ -781,6 +782,11 @@ const AdminDashboard = () => {
                 totalPages={totalPages}
                 setCurrentPage={setCurrentPage}
                 onDelete={handleDeleteUser}
+                search={userSearch}
+                onSearch={(text) => {
+                  setCurrentPage(1);
+                  setUserSearch(text);
+                }}
               />
             </div>
           </div>

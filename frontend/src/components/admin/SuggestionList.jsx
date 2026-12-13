@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getAllSuggestions, updateSuggestionStatus, deleteSuggestion } from '../../utils/adminApi';
 import LoadingSpinner from './LoadingSpinner';
 import Pagination from './Pagination';
+import SearchBar, { fullName } from './SearchBar';
 import { MessageSquare, User, Calendar, CheckCircle, Clock, XCircle, Trash2, Eye } from 'lucide-react';
 
 const SuggestionList = () => {
@@ -11,17 +12,18 @@ const SuggestionList = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [expandedSuggestion, setExpandedSuggestion] = useState(null);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
     fetchSuggestions();
-  }, [currentPage, statusFilter]);
+  }, [currentPage, statusFilter, search]);
 
   const fetchSuggestions = async () => {
     try {
       setLoading(true);
-      const response = await getAllSuggestions(currentPage, 10, statusFilter);
+      const response = await getAllSuggestions(currentPage, 10, statusFilter, search);
       setSuggestions(response.data.suggestions || []);
       setTotalPages(response.data.pagination?.totalPages || 1);
       setInitialLoad(false);
@@ -123,6 +125,15 @@ const SuggestionList = () => {
         </div>
       )}
 
+      <SearchBar
+        placeholder="Search by user name, email, quiz or text..."
+        active={search}
+        onSearch={(text) => {
+          setCurrentPage(1);
+          setSearch(text);
+        }}
+      />
+
       {/* Filter Tabs */}
       <div className="flex gap-2 mb-4 flex-wrap">
         {['all', 'pending', 'reviewed', 'resolved'].map((status) => (
@@ -168,7 +179,7 @@ const SuggestionList = () => {
                   <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
                     <span className="flex items-center gap-1">
                       <User className="w-4 h-4" />
-                      {suggestion.user.email}
+                      {fullName(suggestion.user) ? `${fullName(suggestion.user)} · ` : ''}{suggestion.user.email}
                     </span>
                     <span className="flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
