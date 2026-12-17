@@ -8,7 +8,8 @@ import {
 /** Find, edit, replace the file of, unpublish or republish papers. */
 const ManagePapers = ({ catalogue, refreshKey, onSuccess, onError }) => {
   const { university, programmes, subjects, examTypes } = catalogue;
-  const [filter, setFilter] = useState({ programmeId: '', status: '', session: '' });
+  const [filter, setFilter] = useState({ programmeId: '', status: '', session: '', search: '' });
+  const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ papers: [], total: 0, pages: 0 });
   const [editing, setEditing] = useState(null);
@@ -25,7 +26,7 @@ const ManagePapers = ({ catalogue, refreshKey, onSuccess, onError }) => {
 
   useEffect(() => {
     load();
-  }, [university.code, filter.programmeId, filter.status, filter.session, page, refreshKey]);
+  }, [university.code, filter.programmeId, filter.status, filter.session, filter.search, page, refreshKey]);
 
   const act = async (action, message) => {
     try {
@@ -54,6 +55,18 @@ const ManagePapers = ({ catalogue, refreshKey, onSuccess, onError }) => {
     <div className={`${card} space-y-4`}>
       <div className="flex flex-wrap gap-3 items-center">
         <h3 className="text-lg font-bold text-gray-900 dark:text-white flex-1">{data.total} papers</h3>
+        <form onSubmit={(e) => { e.preventDefault(); setPage(1); setFilter({ ...filter, search: searchText.trim() }); }}>
+          <input
+            type="search"
+            className={`${input} !w-56`}
+            placeholder="Search subject code or title"
+            value={searchText}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              if (!e.target.value && filter.search) { setPage(1); setFilter({ ...filter, search: '' }); }
+            }}
+          />
+        </form>
         <select className={`${input} !w-64`} value={filter.programmeId} onChange={(e) => { setPage(1); setFilter({ ...filter, programmeId: e.target.value }); }}>
           <option value="">All programmes</option>
           {programmeGroups(programmes).map(([group, list]) => (

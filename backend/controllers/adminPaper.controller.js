@@ -1,3 +1,4 @@
+import { searchWhere } from "../utils/search.js";
 import prisma from "../config/db.config.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
@@ -436,6 +437,12 @@ export const listPapers = async (req, res, next) => {
     if (int(req.query.subjectId)) where.subjectId = int(req.query.subjectId);
     if (STATUSES.includes(req.query.status)) where.status = req.query.status;
     if (parseSession(req.query.session)) where.session = parseSession(req.query.session);
+    // ?search= matches the subject code or title, or the paper's note.
+    Object.assign(where, searchWhere(req.query.search, (w) => [
+      { subject: { code: { contains: w, mode: "insensitive" } } },
+      { subject: { title: { contains: w, mode: "insensitive" } } },
+      { note: { contains: w, mode: "insensitive" } },
+    ]));
     const [total, papers] = await Promise.all([
       prisma.paper.count({ where }),
       prisma.paper.findMany({

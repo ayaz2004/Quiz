@@ -61,11 +61,11 @@ export const updateQuiz = async (quizId, formData) => {
  * @param {string} token - Admin access token
  * @returns {Promise} API response with users and pagination data
  */
-export const getAllUsers = async (page = 1, limit = 10) => {
+export const getAllUsers = async (page = 1, limit = 10, search = '') => {
   try {
     const response = await axios.get(
-      `${API_URL}/api/admin/get-all-users?page=${page}&limit=${limit}`,
-      { withCredentials: true }
+      `${API_URL}/api/admin/get-all-users`,
+      { params: { page, limit, ...(search ? { search } : {}) }, withCredentials: true }
     );
 
     return response.data; // ✅ axios already parsed JSON
@@ -295,12 +295,12 @@ export const getDashboardStats = async () => {
  * @param {string} status - Filter by status (all, pending, reviewed, resolved)
  * @returns {Promise} API response with suggestions
  */
-export const getAllSuggestions = async (page = 1, limit = 20, status = 'all') => {
+export const getAllSuggestions = async (page = 1, limit = 20, status = 'all', search = '') => {
   try {
     const response = await axios.get(
       `${API_URL}/api/admin/suggestions`,
       { 
-        params: { page, limit, status },
+        params: { page, limit, status, ...(search ? { search } : {}) },
         withCredentials: true 
       }
     );
@@ -357,9 +357,10 @@ export const deleteSuggestion = async (suggestionId) => {
  * @param {number} userId - Filter by user ID (optional)
  * @returns {Promise} API response with attempts
  */
-export const getAllAttempts = async (page = 1, limit = 20, quizId = null, userId = null) => {
+export const getAllAttempts = async (page = 1, limit = 20, quizId = null, userId = null, search = '') => {
   try {
     const params = { page, limit };
+    if (search) params.search = search;
     if (quizId) params.quizId = quizId;
     if (userId) params.userId = userId;
     

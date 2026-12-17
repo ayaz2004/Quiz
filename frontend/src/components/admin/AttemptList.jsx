@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getAllAttempts, deleteAttempt } from '../../utils/adminApi';
 import LoadingSpinner from './LoadingSpinner';
 import Pagination from './Pagination';
+import SearchBar, { fullName } from './SearchBar';
 import { ClipboardList, User, BookOpen, Calendar, Trash2, Trophy, Target, XCircle, CheckCircle, Clock } from 'lucide-react';
 
 const AttemptList = () => {
@@ -11,15 +12,16 @@ const AttemptList = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [message, setMessage] = useState({ type: '', text: '' });
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     fetchAttempts();
-  }, [currentPage]);
+  }, [currentPage, search]);
 
   const fetchAttempts = async () => {
     try {
       setLoading(true);
-      const response = await getAllAttempts(currentPage, 15);
+      const response = await getAllAttempts(currentPage, 15, null, null, search);
       setAttempts(response.data.attempts || []);
       setTotalPages(response.data.pagination?.totalPages || 1);
       setInitialLoad(false);
@@ -94,6 +96,15 @@ const AttemptList = () => {
         </div>
       )}
 
+      <SearchBar
+        placeholder="Search by user name, email or quiz title..."
+        active={search}
+        onSearch={(text) => {
+          setCurrentPage(1);
+          setSearch(text);
+        }}
+      />
+
       {/* Attempts List */}
       {attempts.length === 0 ? (
         <div className="text-center py-12 bg-gray-50 dark:bg-gray-800 rounded-lg">
@@ -116,7 +127,7 @@ const AttemptList = () => {
                   <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
                     <span className="flex items-center gap-1">
                       <User className="w-4 h-4" />
-                      {attempt.user.email}
+                      {fullName(attempt.user) ? `${fullName(attempt.user)} · ` : ''}{attempt.user.email}
                     </span>
                     <span className="flex items-center gap-1">
                       <BookOpen className="w-4 h-4" />

@@ -1,5 +1,6 @@
 import LoadingSpinner from './LoadingSpinner';
 import Pagination from './Pagination';
+import SearchBar, { fullName } from './SearchBar';
 
 const UserList = ({ 
   users, 
@@ -7,24 +8,39 @@ const UserList = ({
   currentPage, 
   totalPages, 
   setCurrentPage,
-  onDelete 
+  onDelete,
+  search = '',
+  onSearch,
 }) => {
-  if (loading) {
-    return <LoadingSpinner message="Loading users..." />;
-  }
-
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
         User Management
       </h2>
 
+      <SearchBar
+        placeholder="Search by name or email..."
+        active={search}
+        onSearch={onSearch}
+      />
+
+      {loading ? (
+        <LoadingSpinner message="Loading users..." />
+      ) : users.length === 0 ? (
+        <p className="py-10 text-center text-gray-600 dark:text-gray-400">
+          {search ? `No users match "${search}"` : 'No users found'}
+        </p>
+      ) : (
+
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                ID
+                #
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                Name
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                 Email
@@ -45,6 +61,9 @@ const UserList = ({
               <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                   {(currentPage - 1) * 10 + (idx + 1)}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                  {fullName(user) || <span className="text-gray-400 dark:text-gray-500">—</span>}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                   {user.email}
@@ -75,6 +94,7 @@ const UserList = ({
           </tbody>
         </table>
       </div>
+      )}
 
       <Pagination 
         currentPage={currentPage}

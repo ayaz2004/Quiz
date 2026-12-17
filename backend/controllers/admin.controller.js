@@ -1,3 +1,4 @@
+import { searchWhere, userMatch } from "../utils/search.js";
 import prisma from "../config/db.config.js";
 import { ApiError } from "../utils/error.js";
 import { ApiResponse } from "../utils/apiResponse.js";
@@ -329,12 +330,18 @@ export const getAllUsers = async (req, res, next) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-   
+
+    // ?search= matches email, first name, last name or "first last".
+    const where = searchWhere(req.query.search, userMatch);
+
     const [users, totalUsers] = await Promise.all([
       prisma.user.findMany({
+        where,
         select: {
           id: true,
           email: true,
+          firstName: true,
+          lastName: true,
           isEmailVerified: true,
           createdAt: true,
           _count: {
@@ -347,13 +354,15 @@ export const getAllUsers = async (req, res, next) => {
         take: limit,
         orderBy: { createdAt: "desc" },
       }),
-      prisma.user.count(),
+      prisma.user.count({ where }),
     ]);
 
     // Format users with attempt count
     const formattedUsers = users.map(user => ({
       id: user.id,
       email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
       isEmailVerified: user.isEmailVerified,
       createdAt: user.createdAt,
       attemptCount: user._count.quizAttempts
@@ -755,6 +764,11 @@ export const getAllAttempts = async (req, res, next) => {
     const where = {};
     if (quizId) where.quizId = parseInt(quizId);
     if (userId) where.userId = parseInt(userId);
+    // ?search= matches the user's email or name, or the quiz title.
+    Object.assign(where, searchWhere(req.query.search, (w) => [
+      { user: { OR: userMatch(w) } },
+      { quiz: { title: { contains: w, mode: "insensitive" } } },
+    ]));
 
     // Get total count and attempts in parallel
     const [totalAttempts, attempts] = await Promise.all([
@@ -768,6 +782,8 @@ export const getAllAttempts = async (req, res, next) => {
             select: {
               id: true,
               email: true,
+              firstName: true,
+              lastName: true,
               profilePhoto: true
             }
           },
