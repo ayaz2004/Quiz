@@ -1,109 +1,60 @@
-// Builds the Unistia brand kit: SVG sources in brand/svg, PNG exports in brand/png,
-// and the web icons in frontend/public. PNGs are rendered with headless Chrome or Edge.
+// Builds every Unistia icon from the designer files in brand/source:
+// the website icons in frontend/public, and the Flutter app's launcher icons
+// (Android, iOS, macOS, Windows, web) and in-app brand assets.
+// PNGs are rendered with headless Chrome or Edge.
 //
-//   node brand/build-brand.mjs
+//   node brand/build-brand.mjs                  # app at ../jmi_quiz if present
+//   node brand/build-brand.mjs --app <path>     # app somewhere else
+//   node brand/build-brand.mjs --no-app         # website only
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const svgDir = path.join(here, 'svg');
-const pngDir = path.join(here, 'png');
+const src = path.join(here, 'source');
 const publicDir = path.resolve(here, '../frontend/public');
-fs.mkdirSync(svgDir, { recursive: true });
-fs.mkdirSync(pngDir, { recursive: true });
+
+const args = process.argv.slice(2);
+const appArg = args.includes('--app') ? args[args.indexOf('--app') + 1] : null;
+const appDir = args.includes('--no-app')
+  ? null
+  : path.resolve(appArg ?? path.join(here, '../../jmi_quiz'));
+if (appDir && !fs.existsSync(path.join(appDir, 'pubspec.yaml'))) {
+  if (appArg) throw new Error(`build-brand: no Flutter app at ${appDir}`);
+}
+const hasApp = appDir && fs.existsSync(path.join(appDir, 'pubspec.yaml'));
 
 export const COLORS = {
-  green: '#1f5a45',
-  greenDark: '#123629',
-  gold: '#d6ad5c',
-  goldLight: '#ecd08f',
-  cream: '#f7f1e3',
+  green: '#1F5A45',
+  mint: '#8DBFA6',
+  gold: '#E3C78A',
+  cream: '#FBF7EF',
 };
 
-// The mark: an arched doorway (the university) with a star above an open book.
-// Drawn on a 512 x 512 grid and kept inside the 80% maskable safe zone.
-const mark = (color) => `
-  <g fill="none" stroke="${color}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M150 410 V252 C150 184 200 142 256 100 C312 142 362 184 362 252 V410"/>
-    <path d="M128 410 H384"/>
-  </g>
-  <g fill="${color}">
-    <polygon points="235,194 277,194 277,236 235,236"/>
-    <polygon points="256,185 286,215 256,245 226,215"/>
-    <path d="M249 318 C228 299 206 292 184 296 V373 C206 369 228 373 249 389 Z"/>
-    <path d="M263 318 C284 299 306 292 328 296 V373 C306 369 284 373 263 389 Z"/>
-  </g>`;
+// ---- Sources ----
+const APP_ICON = path.join(src, 'app-icon-1024.png'); // mark + UNISTIA, square, full bleed
+const FAVICON_SVG = path.join(src, 'favicon.svg'); // bigger mark, for small sizes
+const MARK_ROUNDED = path.join(src, 'unistia-icon.svg'); // mark on a rounded square
+const LOGO_LIGHT = path.join(src, 'unistia-custom-logo-light.svg');
+const LOGO_DARK = path.join(src, 'unistia-custom-logo-dark.svg');
 
-const gradient = `
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${COLORS.green}"/>
-      <stop offset="1" stop-color="${COLORS.greenDark}"/>
-    </linearGradient>
-    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="420">
-      <stop offset="0" stop-color="${COLORS.goldLight}"/>
-      <stop offset="1" stop-color="${COLORS.gold}"/>
-    </linearGradient>
-  </defs>`;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'unistia-brand-'));
 
-const svg = (w, h, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}\n</svg>\n`;
+// The mark alone on a transparent background (the rounded square removed),
+// for the Android themed (monochrome) icon.
+const markOnly = path.join(tmp, 'mark-only.svg');
+fs.writeFileSync(
+  markOnly,
+  fs.readFileSync(MARK_ROUNDED, 'utf8').replace(/<rect[^>]*\/>/, '').replace(/<metadata>[\s\S]*?<\/metadata>/, '')
+);
 
-const WORDMARK_FONT = `font-family="Georgia, 'Times New Roman', serif" font-weight="700"`;
-
-const files = {
-  // App icon with rounded corners (favicon, header logo, app icons)
-  'unistia-icon.svg': svg(512, 512, `${gradient}
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>${mark('url(#gold)')}`),
-
-  // Full-bleed square for Android maskable icons and social avatars
-  'unistia-icon-square.svg': svg(512, 512, `${gradient}
-  <rect width="512" height="512" fill="url(#bg)"/>${mark('url(#gold)')}`),
-
-  // Mark only, transparent background
-  'unistia-mark-gold.svg': svg(512, 512, `${gradient}${mark('url(#gold)')}`),
-  'unistia-mark-green.svg': svg(512, 512, mark(COLORS.green)),
-  'unistia-mark-white.svg': svg(512, 512, mark('#ffffff')),
-
-  // Icon + wordmark side by side, for light backgrounds
-  'unistia-logo-horizontal.svg': svg(1240, 400, `${gradient}
-  <g transform="translate(24 24) scale(0.6875)">
-    <rect width="512" height="512" rx="112" fill="url(#bg)"/>${mark('url(#gold)')}
-  </g>
-  <text x="420" y="262" ${WORDMARK_FONT} font-size="200" fill="${COLORS.green}">unistia</text>`),
-
-  // Icon + wordmark side by side, for dark backgrounds
-  'unistia-logo-horizontal-dark.svg': svg(1240, 400, `${gradient}
-  <rect width="1240" height="400" fill="url(#bg)"/>
-  <g transform="translate(40 40) scale(0.625)">${mark('url(#gold)')}</g>
-  <text x="400" y="262" ${WORDMARK_FONT} font-size="200" fill="url(#gold)">unistia</text>`),
-
-  // Stacked logo on green, for profile pictures, posters and the app splash
-  'unistia-logo-stacked.svg': svg(1024, 1024, `${gradient}
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <g transform="translate(232 120) scale(1.09375)">${mark('url(#gold)')}</g>
-  <text x="512" y="820" text-anchor="middle" ${WORDMARK_FONT} font-size="190" fill="url(#gold)">unistia</text>`),
-
-  // Social preview card (Open Graph / Twitter)
-  'og-image.svg': svg(1200, 630, `${gradient}
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect x="24" y="24" width="1152" height="582" rx="28" fill="none" stroke="${COLORS.gold}" stroke-opacity="0.35" stroke-width="2"/>
-  <g transform="translate(70 95) scale(0.86)">${mark('url(#gold)')}</g>
-  <text x="560" y="285" ${WORDMARK_FONT} font-size="150" fill="url(#gold)">unistia</text>
-  <text x="566" y="365" font-family="'Segoe UI', Arial, sans-serif" font-size="36" font-weight="600" fill="${COLORS.cream}">JMI &amp; AMU entrance preparation</text>
-  <text x="566" y="425" font-family="'Segoe UI', Arial, sans-serif" font-size="30" fill="${COLORS.cream}" fill-opacity="0.8">PYQs · Mock tests · Results · Scholarships</text>
-  <text x="566" y="520" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="600" fill="${COLORS.gold}">unistia.com</text>`),
-};
-
-for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(svgDir, name), content);
-
-// ---- PNG rendering with a headless browser ----
+// ---- Rendering with a headless browser ----
 const browsers = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome',
@@ -112,53 +63,169 @@ const browsers = [
 const browser = browsers.find((b) => fs.existsSync(b));
 if (!browser) throw new Error('build-brand: no Chrome or Edge found to render PNGs');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'unistia-brand-'));
-const render = (svgName, outPath, width, height) => {
-  const page = path.join(tmp, `${path.basename(outPath)}.html`);
-  const src = fs.readFileSync(path.join(svgDir, svgName), 'utf8');
+const url = (file) => pathToFileURL(file).href;
+let count = 0;
+
+/**
+ * Renders [file] (PNG or SVG) into a width x height PNG at [out].
+ * scale: share of the canvas the image takes, centred. bg: canvas colour
+ * (transparent when unset). radius: corner radius of the image, as a share.
+ * white: paint every visible pixel white (monochrome icons).
+ */
+const draw = (file, out, width, height = width, { scale = 1, bg, radius = 0, white = false } = {}) => {
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const page = path.join(tmp, `p${count}.html`);
+  const w = Math.round(width * scale);
+  const h = Math.round(height * scale);
   fs.writeFileSync(
     page,
-    `<!doctype html><html><head><style>html,body{margin:0;background:transparent}svg{display:block;width:${width}px;height:${height}px}</style></head><body>${src}</body></html>`
+    `<!doctype html><html><head><style>
+      html,body{margin:0;width:${width}px;height:${height}px;overflow:hidden;background:${bg ?? 'transparent'}}
+      body{display:flex;align-items:center;justify-content:center}
+      img{display:block;width:${w}px;height:${h}px;object-fit:contain;border-radius:${radius * 100}%;
+          ${white ? 'filter:brightness(0) invert(1);' : ''}}
+    </style></head><body><img src="${url(file)}"></body></html>`
   );
+  renderPage(page, out, width, height);
+};
+
+const renderPage = (page, out, width, height) => {
+  fs.rmSync(out, { force: true });
   execFileSync(browser, [
     '--headless=new',
     '--disable-gpu',
     '--hide-scrollbars',
+    '--allow-file-access-from-files',
     '--force-device-scale-factor=1',
     '--default-background-color=00000000',
     `--window-size=${width},${height}`,
-    `--screenshot=${outPath}`,
-    `file:///${page.replace(/\\/g, '/')}`,
+    `--screenshot=${out}`,
+    url(page),
   ], { stdio: 'ignore' });
-  if (!fs.existsSync(outPath)) throw new Error(`build-brand: failed to render ${outPath}`);
+  if (!fs.existsSync(out)) throw new Error(`build-brand: failed to render ${out}`);
+  const png = fs.readFileSync(out);
+  const [pw, ph] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  if (pw !== width || ph !== height) {
+    throw new Error(`build-brand: ${out} came out ${pw}x${ph}, expected ${width}x${height}`);
+  }
+  count++;
 };
 
-const exports = [
-  ['unistia-icon.svg', 'unistia-icon-1024.png', 1024, 1024],
-  ['unistia-icon.svg', 'unistia-icon-512.png', 512, 512],
-  ['unistia-icon-square.svg', 'unistia-icon-square-1024.png', 1024, 1024],
-  ['unistia-mark-gold.svg', 'unistia-mark-gold-1024.png', 1024, 1024],
-  ['unistia-mark-green.svg', 'unistia-mark-green-1024.png', 1024, 1024],
-  ['unistia-mark-white.svg', 'unistia-mark-white-1024.png', 1024, 1024],
-  ['unistia-logo-horizontal.svg', 'unistia-logo-horizontal.png', 1240, 400],
-  ['unistia-logo-horizontal-dark.svg', 'unistia-logo-horizontal-dark.png', 1240, 400],
-  ['unistia-logo-stacked.svg', 'unistia-logo-stacked.png', 1024, 1024],
-  ['og-image.svg', 'og-image.png', 1200, 630],
-];
-for (const [svgName, out, w, h] of exports) render(svgName, path.join(pngDir, out), w, h);
+/** An .ico holding one PNG per size. */
+const writeIco = (out, pngs) => {
+  const header = Buffer.alloc(6 + 16 * pngs.length);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = header.length;
+  pngs.forEach(({ size, data }, i) => {
+    const e = 6 + 16 * i;
+    header.writeUInt8(size >= 256 ? 0 : size, e);
+    header.writeUInt8(size >= 256 ? 0 : size, e + 1);
+    header.writeUInt16LE(1, e + 4); // planes
+    header.writeUInt16LE(32, e + 6); // bits per pixel
+    header.writeUInt32LE(data.length, e + 8);
+    header.writeUInt32LE(offset, e + 12);
+    offset += data.length;
+  });
+  fs.writeFileSync(out, Buffer.concat([header, ...pngs.map((p) => p.data)]));
+};
 
-// ---- Web icons ----
-const web = [
-  ['unistia-icon.svg', 'favicon-48.png', 48, 48],
-  ['unistia-icon-square.svg', 'apple-touch-icon.png', 180, 180],
-  ['unistia-icon.svg', 'icon-192.png', 192, 192],
-  ['unistia-icon.svg', 'icon-512.png', 512, 512],
-  ['unistia-icon-square.svg', 'icon-maskable-512.png', 512, 512],
-  ['og-image.svg', 'og-image.png', 1200, 630],
-];
-for (const [svgName, out, w, h] of web) render(svgName, path.join(publicDir, out), w, h);
-fs.copyFileSync(path.join(svgDir, 'unistia-icon.svg'), path.join(publicDir, 'favicon.svg'));
-fs.copyFileSync(path.join(svgDir, 'unistia-logo-horizontal.svg'), path.join(publicDir, 'logo.svg'));
+// ---- Website ----
+// Maskable icons keep their content inside the central 80% circle.
+draw(FAVICON_SVG, path.join(publicDir, 'favicon-48.png'), 48);
+draw(APP_ICON, path.join(publicDir, 'apple-touch-icon.png'), 180);
+draw(APP_ICON, path.join(publicDir, 'icon-192.png'), 192);
+draw(APP_ICON, path.join(publicDir, 'icon-512.png'), 512);
+draw(APP_ICON, path.join(publicDir, 'icon-maskable-512.png'), 512, 512, { scale: 0.82, bg: COLORS.green });
+fs.copyFileSync(FAVICON_SVG, path.join(publicDir, 'favicon.svg'));
+fs.copyFileSync(path.join(src, 'favicon.ico'), path.join(publicDir, 'favicon.ico'));
+fs.copyFileSync(LOGO_LIGHT, path.join(publicDir, 'logo.svg'));
+fs.copyFileSync(LOGO_DARK, path.join(publicDir, 'logo-dark.svg'));
+
+// Link preview card: the light-on-green logo and the tagline.
+{
+  const page = path.join(tmp, 'og.html');
+  fs.writeFileSync(page, `<!doctype html><html><head><style>
+    html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+    body{background:linear-gradient(135deg,#1F5A45,#143D2F);display:flex;flex-direction:column;
+         align-items:center;justify-content:center;font-family:'Segoe UI',Arial,sans-serif;color:${COLORS.cream}}
+    img{width:760px;display:block}
+    h2{margin:44px 0 0;font-size:40px;font-weight:600}
+    p{margin:14px 0 0;font-size:30px;opacity:.8}
+    b{margin-top:34px;font-size:30px;color:${COLORS.gold}}
+  </style></head><body>
+    <img src="${url(LOGO_DARK)}">
+    <h2>JMI &amp; AMU entrance preparation and student tools</h2>
+    <p>PYQs · Mock tests · Semester papers · Results · Scholarships</p>
+    <b>unistia.com</b>
+  </body></html>`);
+  renderPage(page, path.join(publicDir, 'og-image.png'), 1200, 630);
+}
+
+// ---- Flutter app ----
+if (hasApp) {
+  const app = (...p) => path.join(appDir, ...p);
+
+  // In-app brand assets (BrandMark, drawer and sign-in wordmark)
+  draw(path.join(src, 'icon-512.png'), app('assets/brand/unistia-icon.png'), 512);
+  fs.copyFileSync(path.join(src, 'unistia-wordmark-light.png'), app('assets/brand/unistia-wordmark-light.png'));
+  fs.copyFileSync(path.join(src, 'unistia-wordmark-dark.png'), app('assets/brand/unistia-wordmark-dark.png'));
+
+  // Android. Adaptive icons are 108 dp with the visible part in the middle
+  // 72 dp (a circle on many phones), so the icon is scaled into that.
+  const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+  for (const [d, k] of Object.entries(densities)) {
+    const res = app(`android/app/src/main/res/mipmap-${d}`);
+    draw(APP_ICON, path.join(res, 'ic_launcher.png'), 48 * k, 48 * k, { radius: 0.18 });
+    draw(APP_ICON, path.join(res, 'ic_launcher_foreground.png'), 108 * k, 108 * k, { scale: 0.68 });
+    draw(markOnly, path.join(res, 'ic_launcher_monochrome.png'), 108 * k, 108 * k, { scale: 0.62, white: true });
+  }
+  fs.writeFileSync(
+    app('android/app/src/main/res/values/ic_launcher_background.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${COLORS.green}</color>\n</resources>\n`
+  );
+
+  // iOS: square and opaque; iOS rounds the corners itself.
+  const iosDir = app('ios/Runner/Assets.xcassets/AppIcon.appiconset');
+  if (fs.existsSync(iosDir)) {
+    for (const f of fs.readdirSync(iosDir)) {
+      const m = f.match(/^Icon-App-([\d.]+)x[\d.]+@(\d)x\.png$/);
+      if (!m) continue;
+      const px = Math.round(Number(m[1]) * Number(m[2]));
+      draw(APP_ICON, path.join(iosDir, f), px, px, { bg: COLORS.green });
+    }
+  }
+
+  // macOS: the rounded square on the standard icon grid.
+  const macDir = app('macos/Runner/Assets.xcassets/AppIcon.appiconset');
+  if (fs.existsSync(macDir)) {
+    for (const px of [16, 32, 64, 128, 256, 512, 1024]) {
+      draw(APP_ICON, path.join(macDir, `app_icon_${px}.png`), px, px, { scale: 0.805, radius: 0.225 });
+    }
+  }
+
+  // Windows: the bold mark reads best at taskbar sizes.
+  const winIco = app('windows/runner/resources/app_icon.ico');
+  if (fs.existsSync(path.dirname(winIco))) {
+    const pngs = [16, 24, 32, 48, 64, 256].map((size) => {
+      const out = path.join(tmp, `win-${size}.png`);
+      draw(FAVICON_SVG, out, size);
+      return { size, data: fs.readFileSync(out) };
+    });
+    writeIco(winIco, pngs);
+  }
+
+  // Flutter web
+  const webDir = app('web');
+  if (fs.existsSync(webDir)) {
+    draw(FAVICON_SVG, path.join(webDir, 'favicon.png'), 32);
+    draw(APP_ICON, path.join(webDir, 'icons/Icon-192.png'), 192);
+    draw(APP_ICON, path.join(webDir, 'icons/Icon-512.png'), 512);
+    draw(APP_ICON, path.join(webDir, 'icons/Icon-maskable-192.png'), 192, 192, { scale: 0.82, bg: COLORS.green });
+    draw(APP_ICON, path.join(webDir, 'icons/Icon-maskable-512.png'), 512, 512, { scale: 0.82, bg: COLORS.green });
+  }
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`build-brand: wrote ${Object.keys(files).length} SVGs, ${exports.length} brand PNGs and ${web.length} web icons`);
+console.log(`build-brand: rendered ${count} PNGs${hasApp ? ` (website and app at ${appDir})` : ' (website only)'}`);

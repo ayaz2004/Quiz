@@ -3,7 +3,7 @@ import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/error.js";
 import { loadCourses } from "../services/practiceQuestions.js";
 import { getStreak } from "../services/responseRecorder.js";
-import { toStudyProfile } from "./studyProfile.controller.js";
+import { studyProfileInclude, toStudyProfile } from "./studyProfile.controller.js";
 
 const WEAK_TOPIC_MIN_ATTEMPTS = 5;
 const WEAK_TOPIC_LIMIT = 5;
@@ -117,7 +117,7 @@ export const getAppHome = async (req, res, next) => {
     const now = new Date();
 
     const [profileRow, courses, streak, dueCount, totalInQueue, totalsRow] = await Promise.all([
-      prisma.studyProfile.findUnique({ where: { userId } }),
+      prisma.studyProfile.findUnique({ where: { userId }, include: studyProfileInclude }),
       loadCourses(),
       getStreak(userId, now),
       prisma.reviewItem.count({ where: { userId, graduated: false, dueAt: { lte: now } } }),

@@ -37,15 +37,19 @@ const Header = () => {
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 group">
             <img
-              src="/favicon.svg"
-              alt=""
-              width="40"
+              src="/logo.svg"
+              alt={SITE_NAME}
+              width="172"
               height="40"
-              className="w-10 h-10 rounded-lg shadow-lg group-hover:shadow-xl transition-shadow"
+              className="h-9 md:h-10 w-auto dark:hidden"
             />
-            <span className="text-xl md:text-2xl font-bold text-gray-800 dark:text-white">
-              {SITE_NAME}
-            </span>
+            <img
+              src="/logo-dark.svg"
+              alt={SITE_NAME}
+              width="172"
+              height="40"
+              className="h-9 md:h-10 w-auto hidden dark:block"
+            />
           </Link>
 
           {/* Desktop Navigation */}

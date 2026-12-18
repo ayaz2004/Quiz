@@ -15,6 +15,8 @@ import ToolsGrid from '../components/home/ToolsGrid';
 import CommunitySection from '../components/home/CommunitySection';
 import PathToSuccess from '../components/home/PathToSuccess';
 import JoinMission from '../components/home/JoinMission';
+import AudienceSections from '../components/home/AudienceSections';
+import useStudentType from '../hooks/useStudentType';
 
 const LEVEL_KEYS = ['school', 'undergrad', 'masters'];
 
@@ -36,6 +38,7 @@ const Home = () => {
 
   const { isAuthenticated } = useAuth();
   const { isDark } = useTheme();
+  const { type: studentType, profile: studyProfile, loading: typeLoading, save: saveType } = useStudentType();
   const [quizzesByLevel, setQuizzesByLevel] = useState({ school: [], undergrad: [], masters: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -88,6 +91,13 @@ const Home = () => {
 
       <Hero />
       {isAuthenticated && <WelcomeBack />}
+      <AudienceSections
+        isAuthenticated={isAuthenticated}
+        studentType={studentType}
+        studyProfile={studyProfile}
+        loading={typeLoading}
+        onSave={saveType}
+      />
       <QuizLevels
         quizzesByLevel={quizzesByLevel}
         loading={loading}

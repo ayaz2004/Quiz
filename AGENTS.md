@@ -59,6 +59,7 @@ npm run dev  # Starts on port 5173
 ### Database Schema
 PostgreSQL with Prisma (see `backend/prisma/schema.prisma`):
 - Main entities: User, Quiz, Question, QuizAttempt, Purchase, Scholarship
+- `StudyProfile.studentType` (enum `aspirant` | `student` | `both`, null until chosen), plus for enrolled students `university`, `programmeId` (or `departmentId` when no programme) and `yearOfStudy`. Names are joined, not stored. The app and website read and write it through `GET/PUT /api/study-profile` (`studentType` object); admins filter users with `?type=aspirant|student|both|unset`
 - `Quiz.cutoffs`: Contains exam cutoffs per year by category
 - `Quiz.hasNegativeMarking` and `Quiz.negativeMarks`: Controls scoring rules per quiz
 
@@ -87,6 +88,9 @@ Configured per quiz (`Quiz.hasNegativeMarking` + `Quiz.negativeMarks`). Player a
 
 ### Scholarship Status
 Backend `scholarshipExpiry.js` job automatically un-publishes scholarships past their deadline (Scholarship.deadline).
+
+### Brand and icons
+Designer files live in `brand/source/`. `node brand/build-brand.mjs` renders the website icons into `frontend/public` and the Flutter app's launcher icons (app at `../jmi_quiz`). Don't edit generated icons by hand.
 
 ### Image Uploads
 Backend uses Cloudinary (config in `.env`). Multer middleware handles file uploads for quiz images.
