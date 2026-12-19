@@ -61,11 +61,11 @@ export const updateQuiz = async (quizId, formData) => {
  * @param {string} token - Admin access token
  * @returns {Promise} API response with users and pagination data
  */
-export const getAllUsers = async (page = 1, limit = 10, search = '') => {
+export const getAllUsers = async (page = 1, limit = 10, search = '', type = '') => {
   try {
     const response = await axios.get(
       `${API_URL}/api/admin/get-all-users`,
-      { params: { page, limit, ...(search ? { search } : {}) }, withCredentials: true }
+      { params: { page, limit, ...(search ? { search } : {}), ...(type ? { type } : {}) }, withCredentials: true }
     );
 
     return response.data; // ✅ axios already parsed JSON

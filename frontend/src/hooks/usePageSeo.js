@@ -12,6 +12,7 @@ const NOINDEX_PREFIXES = [
   '/forgot-password',
   '/tracked-results',
   '/my-questions',
+  '/welcome',
 ];
 
 const ensureMetaTag = (attr, value) => {

@@ -15,6 +15,8 @@ import ToolsGrid from '../components/home/ToolsGrid';
 import CommunitySection from '../components/home/CommunitySection';
 import PathToSuccess from '../components/home/PathToSuccess';
 import JoinMission from '../components/home/JoinMission';
+import AudienceSections from '../components/home/AudienceSections';
+import useStudentType from '../hooks/useStudentType';
 
 const LEVEL_KEYS = ['school', 'undergrad', 'masters'];
 
@@ -36,11 +38,14 @@ const Home = () => {
 
   const { isAuthenticated } = useAuth();
   const { isDark } = useTheme();
+  const { type: studentType, profile: studyProfile } = useStudentType();
   const [quizzesByLevel, setQuizzesByLevel] = useState({ school: [], undergrad: [], masters: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   const [purchaseQuiz, setPurchaseQuiz] = useState(null);
+  // Quizzes are entrance practice: hidden for students who are only enrolled.
+  const showQuizzes = !studentType || studentType.preparing;
 
   const fetchQuizzes = useCallback(async () => {
     try {
@@ -86,20 +91,44 @@ const Home = () => {
     <div className="relative space-y-8 pb-10 sm:space-y-12 lg:space-y-16">
       <BackgroundCanvas isDark={isDark} />
 
-      <Hero />
-      {isAuthenticated && <WelcomeBack />}
-      <QuizLevels
-        quizzesByLevel={quizzesByLevel}
-        loading={loading}
-        error={error}
-        onRetry={retry}
-        onSelect={setSelectedQuiz}
-      />
-      <ScholarshipsSection />
-      <ToolsGrid />
-      <CommunitySection />
-      <PathToSuccess />
-      <JoinMission />
+      {isAuthenticated ? (
+        <>
+          {/* Signed in: a short dashboard of what this student uses, like the app's Today tab. */}
+          <WelcomeBack showStats={showQuizzes} />
+          <AudienceSections
+            isAuthenticated
+            studentType={studentType}
+            studyProfile={studyProfile}
+          />
+          {showQuizzes && (
+            <QuizLevels
+              quizzesByLevel={quizzesByLevel}
+              loading={loading}
+              error={error}
+              onRetry={retry}
+              onSelect={setSelectedQuiz}
+            />
+          )}
+          <ScholarshipsSection />
+        </>
+      ) : (
+        <>
+          <Hero />
+          <AudienceSections isAuthenticated={false} />
+          <QuizLevels
+            quizzesByLevel={quizzesByLevel}
+            loading={loading}
+            error={error}
+            onRetry={retry}
+            onSelect={setSelectedQuiz}
+          />
+          <ScholarshipsSection />
+          <ToolsGrid />
+          <CommunitySection />
+          <PathToSuccess />
+          <JoinMission />
+        </>
+      )}
 
       {selectedQuiz && (
         <QuizOverview

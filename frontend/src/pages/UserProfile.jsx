@@ -1,14 +1,26 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { updateProfile, changePassword } from '../utils/api';
 import { motion } from 'framer-motion';
 import { displayName, nameError, userInitial } from '../utils/userName';
+import StudentTypeForm from '../components/StudentTypeForm';
+import useStudentType from '../hooks/useStudentType';
 
 const UserProfile = () => {
   const { user, refreshUser } = useAuth();
   const { isDark } = useTheme();
+  const { type: studentType, loading: studentTypeLoading, save: saveStudentType } = useStudentType();
+  const { hash } = useLocation();
   const [isEditing, setIsEditing] = useState(false);
+
+  // "Change your section" on the home page links to #student-type.
+  useEffect(() => {
+    if (hash === '#student-type' && !studentTypeLoading) {
+      document.getElementById('student-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [hash, studentTypeLoading]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [profileImage, setProfileImage] = useState(null);
@@ -469,6 +481,31 @@ const UserProfile = () => {
                 )}
               </div>
             </form>
+          </div>
+        </motion.div>
+
+        {/* Student type: entrance aspirant, JMI/AMU student, or both */}
+        <motion.div
+          id="student-type"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.15 }}
+          className={`scroll-mt-24 rounded-2xl shadow-xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}
+        >
+          <div className={`px-6 py-5 border-b-2 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+            <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              I am...
+            </h2>
+            <p className={`mt-1 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+              Decides which section comes first on the website and in the app.
+            </p>
+          </div>
+          <div className="p-6">
+            {studentTypeLoading ? (
+              <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Loading...</p>
+            ) : (
+              <StudentTypeForm initial={studentType} onSave={saveStudentType} />
+            )}
           </div>
         </motion.div>
 
