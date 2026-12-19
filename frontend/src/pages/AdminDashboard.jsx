@@ -96,6 +96,7 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [userType, setUserType] = useState('');
 
   useEffect(() => {
     if (tab === 'users') {
@@ -108,13 +109,13 @@ const AdminDashboard = () => {
       fetchScholarshipCategories();
       fetchScholarships(scholarshipSearch);
     }
-  }, [tab, currentPage, activeSearch, scholarshipSearch, userSearch]);
+  }, [tab, currentPage, activeSearch, scholarshipSearch, userSearch, userType]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
 
-      const response = await getAllUsers(currentPage, 10, userSearch);
+      const response = await getAllUsers(currentPage, 10, userSearch, userType);
       const payload = response.data || {};
 
       setUsers(payload.users || []);
@@ -786,6 +787,11 @@ const AdminDashboard = () => {
                 onSearch={(text) => {
                   setCurrentPage(1);
                   setUserSearch(text);
+                }}
+                typeFilter={userType}
+                onTypeFilter={(value) => {
+                  setCurrentPage(1);
+                  setUserType(value);
                 }}
               />
             </div>

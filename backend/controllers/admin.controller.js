@@ -332,7 +332,15 @@ export const getAllUsers = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     // ?search= matches email, first name, last name or "first last".
-    const where = searchWhere(req.query.search, userMatch);
+    // ?type= aspirant, student, both, or unset (not chosen yet).
+    const TYPES = ["aspirant", "student", "both"];
+    const typeWhere = TYPES.includes(req.query.type)
+      ? { studyProfile: { is: { studentType: req.query.type } } }
+      : req.query.type === "unset"
+        ? { OR: [{ studyProfile: { is: null } }, { studyProfile: { is: { studentType: null } } }] }
+        : null;
+    const searched = searchWhere(req.query.search, userMatch);
+    const where = typeWhere ? { AND: [searched, typeWhere] } : searched;
 
     const [users, totalUsers] = await Promise.all([
       prisma.user.findMany({
@@ -344,6 +352,13 @@ export const getAllUsers = async (req, res, next) => {
           lastName: true,
           isEmailVerified: true,
           createdAt: true,
+          studyProfile: {
+            select: {
+              studentType: true, university: true, yearOfStudy: true, targetCourseName: true,
+              programme: { select: { name: true, department: { select: { name: true } } } },
+              department: { select: { name: true } },
+            },
+          },
           _count: {
             select: {
               quizAttempts: true
@@ -365,7 +380,13 @@ export const getAllUsers = async (req, res, next) => {
       lastName: user.lastName,
       isEmailVerified: user.isEmailVerified,
       createdAt: user.createdAt,
-      attemptCount: user._count.quizAttempts
+      attemptCount: user._count.quizAttempts,
+      studentType: user.studyProfile?.studentType ?? null,
+      university: user.studyProfile?.university ?? null,
+      programmeName: user.studyProfile?.programme?.name ?? null,
+      departmentName: user.studyProfile?.programme?.department.name ?? user.studyProfile?.department?.name ?? null,
+      yearOfStudy: user.studyProfile?.yearOfStudy ?? null,
+      targetCourseName: user.studyProfile?.targetCourseName ?? null,
     }));
 
     const totalPages = Math.ceil(totalUsers / limit);

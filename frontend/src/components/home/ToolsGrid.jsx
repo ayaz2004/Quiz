@@ -27,7 +27,7 @@ const ToolCard = ({ to, icon, title, desc, cta, gradient }) => {
   );
 };
 
-/** JMI result/syllabus lookup, result alerts, Ask a Question, attempts/analytics. */
+/** JMI admission result lookup, result alerts, Ask a Question, attempts/analytics. */
 const ToolsGrid = () => {
   const { isAuthenticated } = useAuth();
 
@@ -40,25 +40,25 @@ const ToolsGrid = () => {
         <p className="text-sm text-gray-600 dark:text-gray-300">Results, alerts, doubts and your progress</p>
       </div>
 
-      {/* JMI results & syllabus */}
+      {/* JMI admission results */}
       <div className="relative overflow-hidden rounded-3xl border border-emerald-300/60 bg-gradient-to-br from-emerald-50 to-blue-50 p-5 shadow-sm dark:border-emerald-400/20 dark:from-emerald-500/10 dark:to-blue-500/10 sm:p-6">
         <div className="relative z-10 grid gap-5 md:grid-cols-[1.2fr_1fr] md:items-center">
           <div>
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-white/80 px-3 py-1.5 text-xs font-bold text-gray-900 dark:bg-white/10 dark:text-white">
               <FileText className="h-4 w-4 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
-              JMI Syllabus &amp; Result Lookup
+              JMI Admission Result Lookup
             </span>
             <h3 className="text-xl font-black leading-tight text-gray-900 dark:text-white sm:text-2xl">
-              Search JMI syllabus and result entries in a clean web view.
+              Every JMI merit and selection list in one clean view.
             </h3>
             <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
-              Pick a program type and course to open the official syllabus or result list instantly.
+              Pick a course type and programme to see each list JMI has published, with links to the official PDFs.
             </p>
             <Link
               to="/jmi-result"
               className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-cyan-600 px-5 text-sm font-bold text-white shadow-lg sm:text-base"
             >
-              Open Syllabus &amp; Result Search <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              Open admission results <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
           <ol className="grid grid-cols-3 gap-2 md:grid-cols-1">

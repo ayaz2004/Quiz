@@ -14,44 +14,44 @@ datasource db {
 }
 
 model User {
-  id            Int      @id @default(autoincrement())
-  email         String   @unique
-  password      String
-  firstName     String?  @map("first_name") @db.VarChar(50)
-  lastName      String?  @map("last_name") @db.VarChar(50)
-  isEmailVerified           Boolean   @default(false)
-  emailVerificationToken    String?
-  emailVerificationExpires  DateTime?
-  resetPasswordToken        String?
-  resetPasswordExpires      DateTime?
-  accessToken               String?
-  sessionToken              String?
-  isAdmin       Int      @default(0)
-  profilePhoto  String?
-  phoneNumber   String?  @map("phone_number")
-  location      String?
-  qualification String?
-  purchasedExams Json    @default("[]")
-  plan          String    @default("free") @db.VarChar(20) // free, pro
-  planExpiresAt DateTime? @map("plan_expires_at") // null with plan "pro" = no end date
-  createdAt     DateTime @default(now())
-  quizAttempts  QuizAttempt[]
-  purchases     Purchase[]
-  suggestions   Suggestion[]
-  userQuestions UserQuestion[]
-  adminAnswers  UserQuestion[] @relation("AdminAnswers")
-  trackedCourses     TrackedCourse[]
-  pushSubscriptions  PushSubscription[]
-  resultNotifications ResultNotification[]
-  questionResponses  QuestionResponse[]
-  reviewItems        ReviewItem[]
-  bookmarks          Bookmark[]
-  deviceTokens       DeviceToken[]
-  dailyActivities    DailyActivity[]
-  studyProfile       StudyProfile?
-  sessions           Session[]
-  attendanceBackup   AttendanceBackup?
-  uploadedPapers     Paper[]
+  id                       Int                  @id @default(autoincrement())
+  email                    String               @unique
+  password                 String
+  firstName                String?              @map("first_name") @db.VarChar(50)
+  lastName                 String?              @map("last_name") @db.VarChar(50)
+  isEmailVerified          Boolean              @default(false)
+  emailVerificationToken   String?
+  emailVerificationExpires DateTime?
+  resetPasswordToken       String?
+  resetPasswordExpires     DateTime?
+  accessToken              String?
+  sessionToken             String?
+  isAdmin                  Int                  @default(0)
+  profilePhoto             String?
+  phoneNumber              String?              @map("phone_number")
+  location                 String?
+  qualification            String?
+  purchasedExams           Json                 @default("[]")
+  plan                     String               @default("free") @db.VarChar(20) // free, pro
+  planExpiresAt            DateTime?            @map("plan_expires_at") // null with plan "pro" = no end date
+  createdAt                DateTime             @default(now())
+  quizAttempts             QuizAttempt[]
+  purchases                Purchase[]
+  suggestions              Suggestion[]
+  userQuestions            UserQuestion[]
+  adminAnswers             UserQuestion[]       @relation("AdminAnswers")
+  trackedCourses           TrackedCourse[]
+  pushSubscriptions        PushSubscription[]
+  resultNotifications      ResultNotification[]
+  questionResponses        QuestionResponse[]
+  reviewItems              ReviewItem[]
+  bookmarks                Bookmark[]
+  deviceTokens             DeviceToken[]
+  dailyActivities          DailyActivity[]
+  studyProfile             StudyProfile?
+  sessions                 Session[]
+  attendanceBackup         AttendanceBackup?
+  uploadedPapers           Paper[]
 }
 
 // One row per signed-in device. User.accessToken/sessionToken are still
@@ -72,28 +72,27 @@ model Session {
   @@map("sessions")
 }
 
-
 model Quiz {
-  id          Int       @id @default(autoincrement()) @map("quiz_id")
-  title       String    @unique @db.VarChar(100)
-  description String
-  subject     String    @db.VarChar(100)
-  examYear    Int       @map("exam_year")
-  educationLevel String @default("undergrad") @map("education_level") @db.VarChar(20) // school, undergrad, masters
-  createdBy   Int       @map("created_by")
-  isActive    Boolean   @default(true) @map("is_active")
-  isPaid      Boolean   @default(false) @map("is_paid")
-  price       Float?
-  prize       String?
-  timeLimit   Int?      @map("time_limit") // Time limit in minutes
-  hasNegativeMarking Boolean @default(false) @map("has_negative_marking") // Enable negative marking
-  negativeMarks      Float?  @map("negative_marks") // Negative marks per wrong answer (e.g., 0.25, 0.5, 1)
-  createdAt   DateTime  @default(now()) @map("created_at")
-  questions   Question[]
-  cutoffs     QuizCutoff[]
-  quizAttempts QuizAttempt[]
-  suggestions Suggestion[]
-  purchases   Purchase[]
+  id                 Int           @id @default(autoincrement()) @map("quiz_id")
+  title              String        @unique @db.VarChar(100)
+  description        String
+  subject            String        @db.VarChar(100)
+  examYear           Int           @map("exam_year")
+  educationLevel     String        @default("undergrad") @map("education_level") @db.VarChar(20) // school, undergrad, masters
+  createdBy          Int           @map("created_by")
+  isActive           Boolean       @default(true) @map("is_active")
+  isPaid             Boolean       @default(false) @map("is_paid")
+  price              Float?
+  prize              String?
+  timeLimit          Int?          @map("time_limit") // Time limit in minutes
+  hasNegativeMarking Boolean       @default(false) @map("has_negative_marking") // Enable negative marking
+  negativeMarks      Float?        @map("negative_marks") // Negative marks per wrong answer (e.g., 0.25, 0.5, 1)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  questions          Question[]
+  cutoffs            QuizCutoff[]
+  quizAttempts       QuizAttempt[]
+  suggestions        Suggestion[]
+  purchases          Purchase[]
 }
 
 model QuizCutoff {
@@ -113,7 +112,7 @@ model QuizCutoff {
   jamiaInternal  Float?   @map("jamia_internal")
   createdAt      DateTime @default(now()) @map("created_at")
 
-  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
 
   @@unique([quizId, year])
   @@index([quizId])
@@ -122,27 +121,27 @@ model QuizCutoff {
 }
 
 model Question {
-  id           Int    @id @default(autoincrement()) @map("question_id")
-  quizId       Int    @map("quiz_id")
-  questionOrder Int   @default(0) @map("question_order")
-  questionText String @map("question_text")
-  option1      String
-  option2      String
-  option3      String
-  option4      String
-  isCorrect    Int    @map("is_correct")
-  explanation  String?
-  imageUrl     String? @map("image_url")
-  topicId              Int?    @map("topic_id") // Approved topic
-  suggestedTopicId     Int?    @map("suggested_topic_id") // Unreviewed suggestion, never exposed to users
-  suggestionConfidence Float?  @map("suggestion_confidence")
-  difficulty           String? @db.VarChar(10) // easy, medium, hard
-  quiz         Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  topic          Topic? @relation("QuestionTopic", fields: [topicId], references: [id], onDelete: SetNull)
-  suggestedTopic Topic? @relation("QuestionSuggestedTopic", fields: [suggestedTopicId], references: [id], onDelete: SetNull)
-  responses    QuestionResponse[]
-  reviewItems  ReviewItem[]
-  bookmarks    Bookmark[]
+  id                   Int                @id @default(autoincrement()) @map("question_id")
+  quizId               Int                @map("quiz_id")
+  questionOrder        Int                @default(0) @map("question_order")
+  questionText         String             @map("question_text")
+  option1              String
+  option2              String
+  option3              String
+  option4              String
+  isCorrect            Int                @map("is_correct")
+  explanation          String?
+  imageUrl             String?            @map("image_url")
+  topicId              Int?               @map("topic_id") // Approved topic
+  suggestedTopicId     Int?               @map("suggested_topic_id") // Unreviewed suggestion, never exposed to users
+  suggestionConfidence Float?             @map("suggestion_confidence")
+  difficulty           String?            @db.VarChar(10) // easy, medium, hard
+  quiz                 Quiz               @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  topic                Topic?             @relation("QuestionTopic", fields: [topicId], references: [id], onDelete: SetNull)
+  suggestedTopic       Topic?             @relation("QuestionSuggestedTopic", fields: [suggestedTopicId], references: [id], onDelete: SetNull)
+  responses            QuestionResponse[]
+  reviewItems          ReviewItem[]
+  bookmarks            Bookmark[]
 
   @@index([topicId])
 }
@@ -241,6 +240,16 @@ model DailyActivity {
   @@map("daily_activities")
 }
 
+// aspirant: preparing for a JMI/AMU entrance exam; student: already studying
+// at JMI or AMU; both: a student preparing for another entrance exam.
+enum StudentType {
+  aspirant
+  student
+  both
+
+  @@map("student_type")
+}
+
 model StudyProfile {
   id               Int       @id @default(autoincrement()) @map("study_profile_id")
   userId           Int       @unique @map("user_id")
@@ -249,10 +258,22 @@ model StudyProfile {
   category         String?   @db.VarChar(30)
   dailyGoal        Int       @default(15) @map("daily_goal")
   examDate         DateTime? @map("exam_date")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Who the user is. Null until chosen (older accounts).
+  studentType  StudentType? @map("student_type")
+  // For enrolled students. The department is kept only when no programme is
+  // chosen; otherwise it is the programme's. Names come from the relations.
+  university   String?      @db.VarChar(3) // "JMI" or "AMU"
+  departmentId Int?         @map("department_id")
+  programmeId  Int?         @map("programme_id")
+  yearOfStudy  Int?         @map("year_of_study") @db.SmallInt // 1 for first year
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  programme  Programme?  @relation(fields: [programmeId], references: [id], onDelete: SetNull)
 
   @@map("study_profiles")
 }
@@ -261,11 +282,11 @@ model StudyProfile {
 // per user, overwritten on every upload, so restoring on a new phone or after
 // a reinstall needs no per-class rows. Postgres compresses the text (TOAST).
 model AttendanceBackup {
-  userId    Int      @id @map("user_id")
-  data      String   @db.Text // compact JSON written by the app
-  version   Int      @default(1) // format version of `data`
+  userId          Int      @id @map("user_id")
+  data            String   @db.Text // compact JSON written by the app
+  version         Int      @default(1) // format version of `data`
   clientUpdatedAt DateTime @map("client_updated_at") // when the phone last changed it
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -328,8 +349,9 @@ model Department {
   isActive     Boolean  @default(true) @map("is_active")
   createdAt    DateTime @default(now()) @map("created_at")
 
-  faculty    Faculty     @relation(fields: [facultyId], references: [id], onDelete: Restrict)
-  programmes Programme[]
+  faculty       Faculty        @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  programmes    Programme[]
+  studyProfiles StudyProfile[]
 
   @@unique([facultyId, name])
   @@map("departments")
@@ -348,11 +370,12 @@ model Programme {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  university University          @relation(fields: [universityId], references: [id], onDelete: Cascade)
-  department Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  subjects   ProgrammeSubject[]
-  examTypes  ProgrammeExamType[]
-  papers     Paper[]
+  university    University          @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  department    Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  subjects      ProgrammeSubject[]
+  examTypes     ProgrammeExamType[]
+  papers        Paper[]
+  studyProfiles StudyProfile[]
 
   @@unique([universityId, name])
   @@index([departmentId])
@@ -505,10 +528,10 @@ model QuizAttempt {
   timeTaken      Int?     @map("time_taken")
   answers        Json
   attemptedAt    DateTime @default(now()) @map("attempted_at")
-  
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([quizId])
   @@index([attemptedAt])
@@ -522,10 +545,10 @@ model Purchase {
   amount      Float
   status      String   @default("completed") @db.VarChar(20)
   purchasedAt DateTime @default(now()) @map("purchased_at")
-  
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
   @@unique([userId, quizId])
   @@index([userId])
   @@index([quizId])
@@ -534,17 +557,17 @@ model Purchase {
 }
 
 model Suggestion {
-  id          Int      @id @default(autoincrement()) @map("suggestion_id")
-  userId      Int      @map("user_id")
-  quizId      Int      @map("quiz_id")
-  attemptId   Int?     @map("attempt_id")
-  suggestionText String  @map("suggestion_text") @db.Text
-  status      String   @default("pending") @db.VarChar(20) // pending, reviewed, resolved
-  createdAt   DateTime @default(now()) @map("created_at")
-  
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  
+  id             Int      @id @default(autoincrement()) @map("suggestion_id")
+  userId         Int      @map("user_id")
+  quizId         Int      @map("quiz_id")
+  attemptId      Int?     @map("attempt_id")
+  suggestionText String   @map("suggestion_text") @db.Text
+  status         String   @default("pending") @db.VarChar(20) // pending, reviewed, resolved
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([quizId])
   @@index([status])
@@ -553,20 +576,20 @@ model Suggestion {
 }
 
 model UserQuestion {
-  id          Int      @id @default(autoincrement()) @map("question_id")
-  userId      Int?     @map("user_id")
-  guestEmail  String?  @map("guest_email")
-  question    String   @db.Text
-  category    String   @db.VarChar(20) // JMI, AMU, or general
-  answer      String?  @db.Text
-  answeredBy  Int?     @map("answered_by")
-  answeredAt  DateTime? @map("answered_at")
-  status      String   @default("pending") @db.VarChar(20) // pending, answered
-  createdAt   DateTime @default(now()) @map("created_at")
-  
-  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  admin       User?    @relation("AdminAnswers", fields: [answeredBy], references: [id], onDelete: SetNull)
-  
+  id         Int       @id @default(autoincrement()) @map("question_id")
+  userId     Int?      @map("user_id")
+  guestEmail String?   @map("guest_email")
+  question   String    @db.Text
+  category   String    @db.VarChar(20) // JMI, AMU, or general
+  answer     String?   @db.Text
+  answeredBy Int?      @map("answered_by")
+  answeredAt DateTime? @map("answered_at")
+  status     String    @default("pending") @db.VarChar(20) // pending, answered
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user  User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admin User? @relation("AdminAnswers", fields: [answeredBy], references: [id], onDelete: SetNull)
+
   @@index([userId])
   @@index([guestEmail])
   @@index([status])
@@ -576,14 +599,14 @@ model UserQuestion {
 }
 
 model TrackedCourse {
-  id               Int      @id @default(autoincrement())
-  userId           Int      @map("user_id")
-  courseTypeId     String   @map("course_type_id") @db.VarChar(100)
-  courseTypeName   String   @map("course_type_name") @db.VarChar(255)
-  courseNameId     String   @map("course_name_id") @db.VarChar(100)
-  courseName       String   @map("course_name") @db.VarChar(500)
-  phdDisciplineId  String   @default("") @map("phd_discipline_id") @db.VarChar(100)
-  createdAt        DateTime @default(now()) @map("created_at")
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  courseTypeId    String   @map("course_type_id") @db.VarChar(100)
+  courseTypeName  String   @map("course_type_name") @db.VarChar(255)
+  courseNameId    String   @map("course_name_id") @db.VarChar(100)
+  courseName      String   @map("course_name") @db.VarChar(500)
+  phdDisciplineId String   @default("") @map("phd_discipline_id") @db.VarChar(100)
+  createdAt       DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -645,7 +668,7 @@ model ResultNotification {
   @@index([userId, createdAt])
   @@index([userId, readAt])
   @@map("result_notifications")
-} 
+}
 
 enum ScholarshipStatus {
   PUBLISHED
@@ -662,25 +685,25 @@ model ScholarshipCategory {
 }
 
 model Scholarship {
-  id            Int       @id @default(autoincrement()) @map("scholarship_id")
-  slug          String    @unique @db.VarChar(150)
-  title         String    @db.VarChar(255)
-  provider      String    @db.VarChar(255)
-  description   String?   @db.Text
-  about         String?   @db.Text
-  categories    String[]  @default([])
-  amount        String?   @db.VarChar(255)
-  startDate     DateTime? @map("start_date")
-  deadline      DateTime? @map("deadline")
-  applyUrl      String?   @map("apply_url") @db.Text
-  eligibility   Json?     @map("eligibility")
-  documents     Json?     @map("documents")
-  steps         Json?     @map("steps")
-  importantInfo String?   @map("important_info") @db.Text
-  featured      Boolean   @default(false)
+  id            Int               @id @default(autoincrement()) @map("scholarship_id")
+  slug          String            @unique @db.VarChar(150)
+  title         String            @db.VarChar(255)
+  provider      String            @db.VarChar(255)
+  description   String?           @db.Text
+  about         String?           @db.Text
+  categories    String[]          @default([])
+  amount        String?           @db.VarChar(255)
+  startDate     DateTime?         @map("start_date")
+  deadline      DateTime?         @map("deadline")
+  applyUrl      String?           @map("apply_url") @db.Text
+  eligibility   Json?             @map("eligibility")
+  documents     Json?             @map("documents")
+  steps         Json?             @map("steps")
+  importantInfo String?           @map("important_info") @db.Text
+  featured      Boolean           @default(false)
   status        ScholarshipStatus @default(UNPUBLISHED)
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
 
   @@index([status])
   @@map("scholarships")

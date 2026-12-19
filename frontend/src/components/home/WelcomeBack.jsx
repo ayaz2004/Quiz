@@ -12,8 +12,11 @@ const Stat = ({ label, value }) => (
   </div>
 );
 
-/** Short strip for signed-in users who already have attempts (GET /api/quiz/stats). */
-const WelcomeBack = () => {
+/**
+ * Greeting at the top of the signed-in home page. Aspirants with attempts
+ * also see their quiz stats (GET /api/quiz/stats).
+ */
+const WelcomeBack = ({ showStats = true }) => {
   const { isAuthenticated, user } = useAuth();
   const [stats, setStats] = useState(null);
 
@@ -34,10 +37,11 @@ const WelcomeBack = () => {
     };
   }, [isAuthenticated]);
 
-  if (!isAuthenticated || !stats || !stats.totalAttempts) return null;
+  if (!isAuthenticated) return null;
 
   const name = firstName(user);
-  const accuracy = stats.overallAccuracy ?? stats.averagePercentage;
+  const hasStats = showStats && stats?.totalAttempts > 0;
+  const accuracy = hasStats ? stats.overallAccuracy ?? stats.averagePercentage : 0;
 
   return (
     <section
@@ -49,15 +53,20 @@ const WelcomeBack = () => {
           <h2 className="truncate text-lg font-black text-gray-900 dark:text-white">
             Welcome back{name ? `, ${name}` : ''}!
           </h2>
-          <p className="text-sm text-gray-700 dark:text-gray-300">Here is how your practice is going.</p>
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            {hasStats ? 'Here is how your practice is going.' : 'Everything for your section is below.'}
+          </p>
         </div>
 
+        {hasStats && (
         <div className="grid grid-cols-3 gap-2 md:w-96">
           <Stat label="Attempts" value={stats.totalAttempts} />
           <Stat label="Avg score" value={`${Math.round(stats.averagePercentage)}%`} />
           <Stat label="Accuracy" value={`${Math.round(accuracy)}%`} />
         </div>
+        )}
 
+        {hasStats && (
         <div className="flex gap-2">
           <Link
             to="/attempts"
@@ -73,6 +82,7 @@ const WelcomeBack = () => {
             Practice <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+        )}
       </div>
     </section>
   );

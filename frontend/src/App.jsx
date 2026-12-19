@@ -22,6 +22,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import AskQuestion from './pages/AskQuestion';
 import MyQuestions from './pages/MyQuestions';
 import ProtectedRoute from './components/ProtectedRoute';
+import Welcome from './pages/Welcome';
 
 const JmiResult = lazy(() => import('./pages/JmiResult'));
 const TrackedResults = lazy(() => import('./pages/TrackedResults'));
@@ -69,6 +70,11 @@ export default function App() {
             <Route path="attempts" element={
               <ProtectedRoute>
                 <Attempts />
+              </ProtectedRoute>
+            } />
+            <Route path="welcome" element={
+              <ProtectedRoute>
+                <Welcome />
               </ProtectedRoute>
             } />
             <Route path="profile" element={

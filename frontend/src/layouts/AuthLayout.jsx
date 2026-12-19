@@ -18,17 +18,12 @@ const AuthLayout = ({ children }) => {
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center space-x-2 group">
               <img
-                src="/favicon.svg"
-                alt=""
-                width="40"
-                height="40"
-                className="w-10 h-10 rounded-lg shadow-lg group-hover:shadow-xl transition-shadow"
-              />
-              <span className={`text-2xl font-bold ${
-                isDark ? 'text-white' : 'text-gray-800'
-              }`}>
-                {SITE_NAME}
-              </span>
+              src={isDark ? '/logo-dark.svg' : '/logo.svg'}
+              alt={SITE_NAME}
+              width="172"
+              height="40"
+              className="h-10 w-auto"
+            />
             </Link>
 
             <ThemeToggle />
