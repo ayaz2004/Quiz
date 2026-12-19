@@ -15,7 +15,7 @@
     "import:scholarships": "node scripts/importScholarships.js",
     "export:scholarships": "node scripts/importScholarships.js --export"
   },
-  "author": "\"Ayaz Nazir\" \"Mohd Hammad Qadir\"",
+  "author": "\"Ayaz Nazir\" \"Adeeba Haroon\" \"Mohd Hammad Qadir\"",
   "license": "ISC",
   "description": "",
   "dependencies": {
