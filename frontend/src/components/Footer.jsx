@@ -15,6 +15,7 @@ const FOOTER_LINKS = [
   { name: 'Scholarships', path: '/scholarships' },
   { name: 'About', path: '/about' },
   { name: 'Privacy', path: '/privacy' },
+  { name: 'Delete account', path: '/delete-account' },
   { name: 'Terms', path: '/terms' },
 ];
 
