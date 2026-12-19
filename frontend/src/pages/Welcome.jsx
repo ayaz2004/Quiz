@@ -37,7 +37,7 @@ const Welcome = () => {
         </p>
         <h1 className="mt-1 text-2xl font-black text-gray-900 dark:text-white sm:text-3xl">What brings you to Unistia?</h1>
         <p className="mb-6 mt-2 text-sm text-gray-600 dark:text-gray-300">
-          We ask this once, so the website and the app show the tools for you. You can change it later in your profile.
+          Pick what fits you. You can change it later in your profile.
         </p>
         <StudentTypeForm
           onSave={async (t) => {

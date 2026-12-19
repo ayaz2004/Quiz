@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bell, BellRing, ExternalLink, Trash2, BellOff } from 'lucide-react';
+import { BellRing, ExternalLink, Trash2, BellOff } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -9,7 +9,18 @@ import {
   markNotificationsRead,
   removeTrackedCourse,
 } from '../utils/resultTrackApi';
-import { enablePushNotifications, isPushSupported } from '../utils/pushNotifications';
+import {
+  disablePushNotifications,
+  enablePushNotifications,
+  getPushStatus,
+} from '../utils/pushNotifications';
+
+const PUSH_TEXT = {
+  on: 'On. You get alerts on this browser even when the tab is closed.',
+  off: 'Turn on to get alerts on this browser even when the tab is closed.',
+  blocked: 'Blocked in your browser settings. Allow notifications for this site to turn them on. Email alerts still come.',
+  unsupported: 'This browser does not support push. You still get email alerts.',
+};
 
 const TrackedResults = () => {
   usePageSeo({
@@ -31,7 +42,9 @@ const TrackedResults = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pushStatus, setPushStatus] = useState('');
+  // 'loading' until the browser answers, then 'on' | 'off' | 'blocked' | 'unsupported'.
+  const [push, setPush] = useState('loading');
+  const [pushError, setPushError] = useState('');
   const [pushBusy, setPushBusy] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
@@ -60,6 +73,16 @@ const TrackedResults = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPushStatus().then((status) => {
+      if (!cancelled) setPush(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!highlightId || !notifications.length) return;
@@ -95,15 +118,16 @@ const TrackedResults = () => {
     return notifications.find((n) => String(n.id) === String(highlightId)) || null;
   }, [highlightId, notifications]);
 
-  const handleEnablePush = async () => {
+  const handleTogglePush = async () => {
+    setPushBusy(true);
+    setPushError('');
     try {
-      setPushBusy(true);
-      setPushStatus('');
-      await enablePushNotifications();
-      setPushStatus('Browser notifications enabled.');
+      if (push === 'on') await disablePushNotifications();
+      else await enablePushNotifications();
     } catch (err) {
-      setPushStatus(err.message || 'Could not enable notifications.');
+      setPushError(err.message || 'Could not change notifications.');
     } finally {
+      setPush(await getPushStatus());
       setPushBusy(false);
     }
   };
@@ -150,35 +174,44 @@ const TrackedResults = () => {
       <div
         className={`rounded-2xl border p-4 sm:p-5 ${isDark ? 'border-white/10 bg-white/5' : 'border-gray-200 bg-white'}`}
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <BellRing className={`mt-0.5 h-5 w-5 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
+            {push === 'on' ? (
+              <BellRing className={`mt-0.5 h-5 w-5 shrink-0 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
+            ) : (
+              <BellOff className={`mt-0.5 h-5 w-5 shrink-0 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+            )}
             <div>
-              <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              <p id="push-label" className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                 Browser notifications
               </p>
               <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                {isPushSupported()
-                  ? 'Enable push so you get alerts even when this tab is closed.'
-                  : 'Push is not supported in this browser. You will still get email alerts.'}
+                {push === 'loading' ? 'Checking this browser…' : PUSH_TEXT[push]}
               </p>
-              {pushStatus && (
-                <p className={`mt-1 text-sm ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}>
-                  {pushStatus}
-                </p>
+              {pushError && (
+                <p className={`mt-1 text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`}>{pushError}</p>
               )}
             </div>
           </div>
-          <button
-            type="button"
-            disabled={!isPushSupported() || pushBusy}
-            onClick={handleEnablePush}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)' }}
-          >
-            <Bell className="h-4 w-4" />
-            {pushBusy ? 'Enabling…' : 'Enable notifications'}
-          </button>
+          {(push === 'on' || push === 'off') && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={push === 'on'}
+              aria-labelledby="push-label"
+              disabled={pushBusy}
+              onClick={handleTogglePush}
+              className={`relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
+                push === 'on' ? 'bg-emerald-500' : isDark ? 'bg-white/15' : 'bg-gray-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                  push === 'on' ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          )}
         </div>
       </div>
 

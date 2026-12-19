@@ -494,11 +494,8 @@ const UserProfile = () => {
         >
           <div className={`px-6 py-5 border-b-2 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
             <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-              I am...
+              Your section
             </h2>
-            <p className={`mt-1 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-              Decides which section comes first on the website and in the app.
-            </p>
           </div>
           <div className="p-6">
             {studentTypeLoading ? (

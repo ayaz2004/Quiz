@@ -73,7 +73,7 @@ const StudentTypeForm = ({ initial, onSave, submitLabel = 'Save' }) => {
     setStatus(null);
     try {
       await onSave({ preparing, enrolled, university, programmeId, year });
-      setStatus({ type: 'success', text: 'Saved. The app shows the same on your phone.' });
+      setStatus({ type: 'success', text: 'Saved.' });
     } catch (err) {
       setStatus({ type: 'error', text: err?.response?.data?.message || 'Could not save. Please try again.' });
     } finally {
