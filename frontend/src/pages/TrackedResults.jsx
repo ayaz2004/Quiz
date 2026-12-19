@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BellRing, ExternalLink, Trash2, BellOff } from 'lucide-react';
+import { Bell, BellRing, ExternalLink, Trash2, BellOff } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -9,11 +9,11 @@ import {
   markNotificationsRead,
   removeTrackedCourse,
 } from '../utils/resultTrackApi';
-import { disablePushNotifications, enablePushNotifications, getPushStatus } from '../utils/pushNotifications';
+import { enablePushNotifications, isPushSupported } from '../utils/pushNotifications';
 
 const TrackedResults = () => {
   usePageSeo({
-    title: 'Admission Result Alerts | Unistia',
+    title: 'Tracked Results | Unistia',
     description: 'Track JMI entrance results and get notified when new results are declared',
     path: '/tracked-results',
     breadcrumbs: [
@@ -31,9 +31,7 @@ const TrackedResults = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  // 'checking' | 'on' | 'off' | 'blocked' | 'unsupported'
-  const [push, setPush] = useState('checking');
-  const [pushError, setPushError] = useState('');
+  const [pushStatus, setPushStatus] = useState('');
   const [pushBusy, setPushBusy] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
@@ -62,10 +60,6 @@ const TrackedResults = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    getPushStatus().then(setPush);
-  }, []);
 
   useEffect(() => {
     if (!highlightId || !notifications.length) return;
@@ -101,19 +95,15 @@ const TrackedResults = () => {
     return notifications.find((n) => String(n.id) === String(highlightId)) || null;
   }, [highlightId, notifications]);
 
-  const handleTogglePush = async () => {
+  const handleEnablePush = async () => {
     try {
       setPushBusy(true);
-      setPushError('');
-      if (push === 'on') {
-        await disablePushNotifications();
-      } else {
-        await enablePushNotifications();
-      }
+      setPushStatus('');
+      await enablePushNotifications();
+      setPushStatus('Browser notifications enabled.');
     } catch (err) {
-      setPushError(err.message || 'Could not change browser notifications.');
+      setPushStatus(err.message || 'Could not enable notifications.');
     } finally {
-      setPush(await getPushStatus());
       setPushBusy(false);
     }
   };
@@ -150,10 +140,10 @@ const TrackedResults = () => {
     <div className="mx-auto max-w-5xl space-y-8 pb-16">
       <div>
         <h1 className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-          Admission Result Alerts
+          Tracked Results
         </h1>
         <p className={`mt-2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-          We check the JMI admission portal every 15 minutes for the entrance courses you track, and alert you by email and browser notification when a new list is published. Semester result alerts are coming soon.
+          We check the JMI portal every 15 minutes for your tracked courses and notify you by browser push and email when results change.
         </p>
       </div>
 
@@ -162,48 +152,33 @@ const TrackedResults = () => {
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            {push === 'on' ? (
-              <BellRing className={`mt-0.5 h-5 w-5 shrink-0 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
-            ) : (
-              <BellOff className={`mt-0.5 h-5 w-5 shrink-0 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
-            )}
+            <BellRing className={`mt-0.5 h-5 w-5 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
             <div>
               <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
                 Browser notifications
               </p>
               <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                {{
-                  checking: 'Checking this browser...',
-                  on: 'On. This browser alerts you even when the tab is closed. Email alerts are always on.',
-                  off: 'Off. Turn on to get alerts even when this tab is closed. Email alerts are always on.',
-                  blocked: 'Blocked in your browser settings. Allow notifications for this site to turn them on. Email alerts still work.',
-                  unsupported: 'Not supported in this browser. You will still get email alerts.',
-                }[push]}
+                {isPushSupported()
+                  ? 'Enable push so you get alerts even when this tab is closed.'
+                  : 'Push is not supported in this browser. You will still get email alerts.'}
               </p>
-              {pushError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-300">{pushError}</p>
+              {pushStatus && (
+                <p className={`mt-1 text-sm ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}>
+                  {pushStatus}
+                </p>
               )}
             </div>
           </div>
-          {(push === 'on' || push === 'off') && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={push === 'on'}
-              aria-label="Browser notifications"
-              disabled={pushBusy}
-              onClick={handleTogglePush}
-              className={`relative inline-flex h-8 w-14 shrink-0 items-center self-end rounded-full transition-colors disabled:opacity-60 sm:self-center ${
-                push === 'on' ? 'bg-emerald-500' : isDark ? 'bg-gray-600' : 'bg-gray-300'
-              }`}
-            >
-              <span
-                className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${
-                  push === 'on' ? 'translate-x-7' : 'translate-x-1'
-                }`}
-              />
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={!isPushSupported() || pushBusy}
+            onClick={handleEnablePush}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            style={{ background: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)' }}
+          >
+            <Bell className="h-4 w-4" />
+            {pushBusy ? 'Enabling…' : 'Enable notifications'}
+          </button>
         </div>
       </div>
 
@@ -260,7 +235,7 @@ const TrackedResults = () => {
                 to="/jmi-result"
                 className={`text-sm font-semibold ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}
               >
-                Add from Admission Results →
+                Add from Results & Syllabus →
               </Link>
             </div>
 

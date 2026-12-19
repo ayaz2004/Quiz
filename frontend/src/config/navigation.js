@@ -5,8 +5,8 @@ const LINKS = {
   quizzes: { name: 'Quizzes', path: '/quizzes', icon: BookOpen },
   papers: { name: 'Papers', path: '/papers', icon: FileText },
   scholarships: { name: 'Scholarships', path: '/scholarships', icon: Award },
-  results: { name: 'Admission Results', short: 'Results', path: '/jmi-result', icon: Trophy },
-  alerts: { name: 'Result Alerts', path: '/tracked-results', icon: Trophy },
+  results: { name: 'Results & Syllabus', short: 'Results', path: '/jmi-result', icon: Trophy },
+  alerts: { name: 'Tracked Results', path: '/tracked-results', icon: Trophy },
   ask: { name: 'Ask a Question', short: 'Ask', path: '/ask-question', icon: HelpCircle },
   about: { name: 'About', path: '/about', icon: HelpCircle },
 };
@@ -18,16 +18,26 @@ const LINKS = {
  */
 export const headerLinks = (isAuthenticated, type) => {
   if (!isAuthenticated || !type) {
-    return [LINKS.home, LINKS.quizzes, LINKS.papers, LINKS.scholarships, LINKS.results, LINKS.ask, LINKS.about];
+    return [
+      LINKS.home,
+      LINKS.quizzes,
+      LINKS.papers,
+      LINKS.scholarships,
+      LINKS.results,
+      isAuthenticated && LINKS.alerts,
+      LINKS.ask,
+      LINKS.about,
+    ].filter(Boolean);
   }
   return [
     LINKS.home,
     type.preparing && LINKS.quizzes,
-    type.enrolled && LINKS.papers,
-    type.preparing && LINKS.results,
-    type.preparing && LINKS.alerts,
+    LINKS.papers,
+    LINKS.results,
+    LINKS.alerts,
     LINKS.scholarships,
     LINKS.ask,
+    LINKS.about,
   ].filter(Boolean);
 };
 
@@ -40,7 +50,7 @@ export const mobileTabs = (isAuthenticated, type) => {
   } else if (type.preparing) {
     tabs = [LINKS.home, LINKS.quizzes, LINKS.results, LINKS.scholarships];
   } else {
-    tabs = [LINKS.home, LINKS.papers, LINKS.scholarships, LINKS.ask];
+    tabs = [LINKS.home, LINKS.papers, LINKS.results, LINKS.scholarships];
   }
   return [...tabs, me];
 };

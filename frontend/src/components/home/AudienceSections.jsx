@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, BookOpen, FileText, GraduationCap, HelpCircle, ListChecks, Target, Trophy, Award } from 'lucide-react';
+import { ArrowRight, BookOpen, FileText, GraduationCap, HelpCircle, ListChecks, Target, Trophy, Award } from 'lucide-react';
 import StudentTypeForm from '../StudentTypeForm';
 
-const prepLinks = (signedIn) =>
-  [
-    { to: '/jmi-pyq', label: 'JMI previous year quizzes', icon: BookOpen },
-    { to: '/amu-pyq', label: 'AMU previous year quizzes', icon: BookOpen },
-    { to: '/jmi-result', label: 'JMI admission results', icon: Trophy },
-    signedIn && { to: '/tracked-results', label: 'Admission result alerts', icon: Bell },
-    { to: '/scholarships', label: 'Scholarships', icon: Award },
-    { to: '/ask-question', label: 'Ask about admissions', icon: HelpCircle },
-  ].filter(Boolean);
+const prepLinks = [
+  { to: '/jmi-pyq', label: 'JMI previous year quizzes', icon: BookOpen },
+  { to: '/amu-pyq', label: 'AMU previous year quizzes', icon: BookOpen },
+  { to: '/jmi-result', label: 'JMI admission results', icon: Trophy },
+  { to: '/scholarships', label: 'Scholarships', icon: Award },
+  { to: '/ask-question', label: 'Ask about admissions', icon: HelpCircle },
+];
 
 const studentLinks = (type) => [
   type?.programmeId
@@ -23,9 +21,10 @@ const studentLinks = (type) => [
   { to: '/ask-question', label: 'Ask a question', icon: HelpCircle },
 ];
 
-const Section = ({ icon: Icon, title, body, links, mine }) => (
+const Section = ({ icon: Icon, title, body, links, mine, disabled }) => (
   <section
     aria-label={title}
+    aria-disabled={disabled || undefined}
     className={`rounded-3xl border p-5 shadow-sm sm:p-6 ${
       mine
         ? 'border-emerald-400 bg-emerald-50/95 dark:border-emerald-400/40 dark:bg-emerald-500/10'
@@ -56,15 +55,26 @@ const Section = ({ icon: Icon, title, body, links, mine }) => (
             </span>
           </div>
         ) : (
-        <Link
-          key={to + label}
-          to={to}
-          className="group flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-emerald-500 hover:text-emerald-700 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-100 dark:hover:text-emerald-300"
-        >
-          <LinkIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{label}</span>
-          <ArrowRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-        </Link>
+          disabled ? (
+            <div
+              key={to + label}
+              aria-disabled="true"
+              className="flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+            >
+              <LinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+            </div>
+          ) : (
+            <Link
+              key={to + label}
+              to={to}
+              className="group flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-emerald-500 hover:text-emerald-700 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-100 dark:hover:text-emerald-300"
+            >
+              <LinkIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              <ArrowRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+            </Link>
+          )
         )
       )}
     </div>
@@ -90,8 +100,8 @@ const prepSummary = (profile) => {
 
 /**
  * One section for entrance aspirants and one for JMI/AMU students.
- * Signed-out visitors see both; signed-in users see only what they chose
- * (both if they chose both), and are asked to choose once if they have not.
+ * Both are always visible; signed-in users can open the sections they chose,
+ * and are asked to choose once if they have not.
  */
 const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading, onSave }) => {
   const [editing, setEditing] = useState(false);
@@ -102,8 +112,9 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
       icon={Target}
       title="Entrance preparation"
       body={(studentType?.preparing && prepSummary(studyProfile)) || 'For students preparing for JMI and AMU entrance exams'}
-      links={prepLinks(isAuthenticated)}
+      links={prepLinks}
       mine={!!studentType?.preparing}
+      disabled={!!studentType && !studentType.preparing}
     />
   );
   const college = (
@@ -118,12 +129,10 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
       }
       links={studentLinks(studentType?.enrolled ? studentType : null)}
       mine={!!studentType?.enrolled}
+      disabled={!!studentType && !studentType.enrolled}
     />
   );
-  // Signed-out visitors see both; signed-in users only the sections they chose.
-  const sections = !studentType
-    ? [prep, college]
-    : [studentType.preparing && prep, studentType.enrolled && college].filter(Boolean);
+  const sections = studentType?.enrolled && !studentType.preparing ? [college, prep] : [prep, college];
 
   const askToChoose = isAuthenticated && !loading && (!studentType || editing);
 

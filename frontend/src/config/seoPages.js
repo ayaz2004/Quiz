@@ -45,12 +45,12 @@ export const SEO_PAGES = {
     priority: '0.9',
   },
   '/jmi-result': {
-    title: 'JMI Admission Results',
+    title: 'JMI Results & Syllabus',
     description:
-      'Find Jamia Millia Islamia (JMI) entrance results, merit lists and spot rounds, and get notified as soon as a result you track is updated.',
-    heading: 'JMI admission results',
+      'Find Jamia Millia Islamia (JMI) entrance results and course syllabi, and get notified as soon as a result you track is updated.',
+    heading: 'JMI results and syllabus',
     summary:
-      'Look up Jamia Millia Islamia entrance results and selection lists, and track a course to be notified when its result changes.',
+      'Look up Jamia Millia Islamia entrance results and course syllabi, and track a course to be notified when its result changes.',
     changefreq: 'daily',
     priority: '0.8',
   },

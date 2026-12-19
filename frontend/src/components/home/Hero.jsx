@@ -11,7 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 const quickLinks = [
   { to: '/quizzes', label: 'Quizzes', icon: Trophy },
   { to: '/scholarships', label: 'Scholarships', icon: GraduationCap },
-  { to: '/jmi-result', label: 'Admission Results', icon: Award },
+  { to: '/jmi-result', label: 'Results & Syllabus', icon: Award },
   { to: '/tracked-results', label: 'Result Alerts', icon: BellRing },
   { to: '/ask-question', label: 'Ask a Question', icon: MessageCircleQuestion },
 ];
