@@ -12,45 +12,43 @@ const LINKS = {
 };
 
 /**
- * Header links for who is signed in. Visitors and users who have not chosen
- * a section yet see everything; aspirants see entrance tools, enrolled
- * students their university tools, students doing both see both.
+ * What a student type uses. Visitors and users who have not chosen yet
+ * count as both, so they see everything; aspirants get the entrance tools,
+ * enrolled students their university tools, students doing both get both.
  */
+export const sectionsFor = (type) => ({
+  prep: !type || !!type.preparing,
+  college: !type || !!type.enrolled,
+});
+
+/** Header links, also used by the phone menu. */
 export const headerLinks = (isAuthenticated, type) => {
-  if (!isAuthenticated || !type) {
-    return [
-      LINKS.home,
-      LINKS.quizzes,
-      LINKS.papers,
-      LINKS.scholarships,
-      LINKS.results,
-      isAuthenticated && LINKS.alerts,
-      LINKS.ask,
-      LINKS.about,
-    ].filter(Boolean);
-  }
+  const { prep, college } = sectionsFor(type);
   return [
     LINKS.home,
-    type.preparing && LINKS.quizzes,
-    LINKS.papers,
-    LINKS.results,
-    LINKS.alerts,
+    prep && LINKS.quizzes,
+    college && LINKS.papers,
     LINKS.scholarships,
+    prep && LINKS.results,
+    // Alerts need an account.
+    prep && isAuthenticated && LINKS.alerts,
     LINKS.ask,
-    LINKS.about,
+    // Signed-in users have About in the footer; it keeps the header short.
+    !isAuthenticated && LINKS.about,
   ].filter(Boolean);
 };
 
 /** The phone tab bar: four tabs that fit the student, then their account. */
 export const mobileTabs = (isAuthenticated, type) => {
+  const { prep, college } = sectionsFor(type);
   const me = { name: isAuthenticated ? 'Me' : 'Sign in', path: isAuthenticated ? '/profile' : '/signin', icon: User };
   let tabs;
-  if (!type || (type.preparing && type.enrolled)) {
+  if (prep && college) {
     tabs = [LINKS.home, LINKS.quizzes, LINKS.papers, LINKS.results];
-  } else if (type.preparing) {
+  } else if (prep) {
     tabs = [LINKS.home, LINKS.quizzes, LINKS.results, LINKS.scholarships];
   } else {
-    tabs = [LINKS.home, LINKS.papers, LINKS.results, LINKS.scholarships];
+    tabs = [LINKS.home, LINKS.papers, LINKS.scholarships, LINKS.ask];
   }
   return [...tabs, me];
 };

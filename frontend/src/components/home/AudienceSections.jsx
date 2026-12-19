@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, FileText, GraduationCap, HelpCircle, ListChecks, Target, Trophy, Award } from 'lucide-react';
-import StudentTypeForm from '../StudentTypeForm';
 
 const prepLinks = [
   { to: '/jmi-pyq', label: 'JMI previous year quizzes', icon: BookOpen },
@@ -49,7 +47,7 @@ const Section = ({ icon: Icon, title, body, links, mine, disabled }) => (
             className="flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50/70 px-3 py-2 text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
           >
             <LinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="min-w-0 flex-1 leading-tight">{label}</span>
             <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               Coming soon
             </span>
@@ -100,11 +98,10 @@ const prepSummary = (profile) => {
 
 /**
  * One section for entrance aspirants and one for JMI/AMU students.
- * Both are always visible; signed-in users can open the sections they chose,
- * and are asked to choose once if they have not.
+ * Both are always visible; signed-in users can open the sections they chose.
+ * The choice itself is made once on /welcome and changed in Profile.
  */
-const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading, onSave }) => {
-  const [editing, setEditing] = useState(false);
+const AudienceSections = ({ isAuthenticated, studentType, studyProfile }) => {
 
   const prep = (
     <Section
@@ -134,37 +131,14 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
   );
   const sections = studentType?.enrolled && !studentType.preparing ? [college, prep] : [prep, college];
 
-  const askToChoose = isAuthenticated && !loading && (!studentType || editing);
-
   return (
     <div className="relative z-10 space-y-4">
-      {askToChoose && (
-        <section
-          aria-label="Choose your section"
-          className="rounded-3xl border border-amber-300 bg-amber-50/95 p-5 shadow-sm dark:border-amber-400/30 dark:bg-amber-500/10 sm:p-6"
-        >
-          <h2 className="text-xl font-black text-gray-900 dark:text-white">What brings you to Unistia?</h2>
-          <p className="mb-4 text-sm text-gray-700 dark:text-gray-300">
-            Tell us once and we will show the right tools first, here and in the app.
-          </p>
-          <StudentTypeForm
-            initial={studentType}
-            onSave={async (t) => {
-              await onSave(t);
-              setEditing(false);
-            }}
-            submitLabel="Continue"
-          />
-        </section>
-      )}
-      {!askToChoose && (
-        <div className={`grid gap-4 ${sections.length > 1 ? 'lg:grid-cols-2' : ''}`}>{sections}</div>
-      )}
-      {isAuthenticated && studentType && !editing && (
+      <div className="grid gap-4 lg:grid-cols-2">{sections}</div>
+      {isAuthenticated && studentType && (
         <p className="text-right text-sm">
-          <button type="button" onClick={() => setEditing(true)} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+          <Link to="/profile#student-type" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
             Change your section
-          </button>
+          </Link>
         </p>
       )}
     </div>

@@ -38,7 +38,7 @@ const Home = () => {
 
   const { isAuthenticated } = useAuth();
   const { isDark } = useTheme();
-  const { type: studentType, profile: studyProfile, loading: typeLoading, save: saveType } = useStudentType();
+  const { type: studentType, profile: studyProfile } = useStudentType();
   const [quizzesByLevel, setQuizzesByLevel] = useState({ school: [], undergrad: [], masters: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -99,8 +99,6 @@ const Home = () => {
             isAuthenticated
             studentType={studentType}
             studyProfile={studyProfile}
-            loading={typeLoading}
-            onSave={saveType}
           />
           {showQuizzes && (
             <QuizLevels
@@ -116,7 +114,7 @@ const Home = () => {
       ) : (
         <>
           <Hero />
-          <AudienceSections isAuthenticated={false} loading={false} onSave={saveType} />
+          <AudienceSections isAuthenticated={false} />
           <QuizLevels
             quizzesByLevel={quizzesByLevel}
             loading={loading}

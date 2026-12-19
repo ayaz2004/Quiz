@@ -3,10 +3,14 @@ import { NavLink } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import PropTypes from 'prop-types';
 import { displayName, userInitial } from '../../utils/userName';
+import useStudentType from '../../hooks/useStudentType';
+import { sectionsFor } from '../../config/navigation';
 
 const UserMenu = ({ user, onLogout }) => {
   const { isDark } = useTheme();
   const [showMenu, setShowMenu] = useState(false);
+  // Quiz attempts belong to entrance preparation.
+  const { prep } = sectionsFor(useStudentType().type);
 
   const handleLogout = () => {
     onLogout();
@@ -32,7 +36,7 @@ const UserMenu = ({ user, onLogout }) => {
             {userInitial(user)}
           </div>
         )}
-        <span className={`text-sm font-medium hidden sm:block ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+        <span className={`max-w-32 truncate whitespace-nowrap text-sm font-medium hidden sm:block ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
           {displayName(user)}
         </span>
         <svg 
@@ -76,6 +80,7 @@ const UserMenu = ({ user, onLogout }) => {
                   <span>Profile</span>
                 </div>
               </NavLink>
+              {prep && (
               <NavLink
                 to="/attempts"
                 className={`block px-4 py-2 text-sm ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}
@@ -88,6 +93,7 @@ const UserMenu = ({ user, onLogout }) => {
                   <span>My Attempts</span>
                 </div>
               </NavLink>
+              )}
               <NavLink
                 to="/my-questions"
                 className={`block px-4 py-2 text-sm ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}

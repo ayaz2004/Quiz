@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
 import { SITE_NAME, SITE_TAGLINE, SUPPORT_EMAIL } from '../config/site';
+import useStudentType from '../hooks/useStudentType';
+import { sectionsFor } from '../config/navigation';
 
-// Plain links to the main sections on every page help search engines pick sitelinks
+// Plain links to the main sections on every page help search engines pick
+// sitelinks. Crawlers are signed out and see them all; signed-in users see
+// only their own sections (`section`).
 const FOOTER_LINKS = [
-  { name: 'Quizzes', path: '/quizzes' },
-  { name: 'JMI PYQ', path: '/jmi-pyq' },
-  { name: 'AMU PYQ', path: '/amu-pyq' },
-  { name: 'JMI Results', path: '/jmi-result' },
-  { name: 'Course papers', path: '/papers' },
+  { name: 'Quizzes', path: '/quizzes', section: 'prep' },
+  { name: 'JMI PYQ', path: '/jmi-pyq', section: 'prep' },
+  { name: 'AMU PYQ', path: '/amu-pyq', section: 'prep' },
+  { name: 'JMI Results', path: '/jmi-result', section: 'prep' },
+  { name: 'Course papers', path: '/papers', section: 'college' },
   { name: 'Scholarships', path: '/scholarships' },
   { name: 'About', path: '/about' },
   { name: 'Privacy', path: '/privacy' },
@@ -15,6 +19,9 @@ const FOOTER_LINKS = [
 ];
 
 const Footer = () => {
+  const sections = sectionsFor(useStudentType().type);
+  const links = FOOTER_LINKS.filter((link) => !link.section || sections[link.section]);
+
   return (
     <footer className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-auto transition-colors duration-200">
       <div className="container mx-auto px-4 py-6">
@@ -31,7 +38,7 @@ const Footer = () => {
 
           {/* Quick Links */}
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            {FOOTER_LINKS.map((link) => (
+            {links.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}

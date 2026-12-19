@@ -7,7 +7,7 @@ import AuthButtons from './navbar/AuthButtons';
 import { useState } from 'react';
 import { SITE_NAME } from '../config/site';
 import { displayName, userInitial } from '../utils/userName';
-import { headerLinks } from '../config/navigation';
+import { headerLinks, sectionsFor } from '../config/navigation';
 import useStudentType from '../hooks/useStudentType';
 
 const Header = () => {
@@ -17,6 +17,7 @@ const Header = () => {
 
   const { type: studentType } = useStudentType();
   const navLinks = headerLinks(isAuthenticated, studentType);
+  const { prep } = sectionsFor(studentType);
 
   const handleLogout = () => {
     logout();
@@ -159,6 +160,7 @@ const Header = () => {
                   </svg>
                   <span>Profile</span>
                 </Link>
+                {prep && (
                 <Link
                   to="/attempts"
                   onClick={() => setShowMobileMenu(false)}
@@ -169,6 +171,7 @@ const Header = () => {
                   </svg>
                   <span>My Attempts</span>
                 </Link>
+                )}
                 <Link
                   to="/my-questions"
                   onClick={() => setShowMobileMenu(false)}
