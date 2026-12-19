@@ -4,12 +4,15 @@ import './index.css'
 import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
+import { StudentTypeProvider } from './context/StudentTypeContext'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <AuthProvider>
-        <App />
+        <StudentTypeProvider>
+          <App />
+        </StudentTypeProvider>
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>,

@@ -7,22 +7,18 @@ import AuthButtons from './navbar/AuthButtons';
 import { useState } from 'react';
 import { SITE_NAME } from '../config/site';
 import { displayName, userInitial } from '../utils/userName';
+import { headerLinks } from '../config/navigation';
+import useStudentType from '../hooks/useStudentType';
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const { isDark } = useTheme();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
-  const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Quizzes', path: '/quizzes' },
-    { name: 'Papers', path: '/papers' },
-    { name: 'Scholarships', path: '/scholarships' },
-    { name: 'Results & Syllabus', path: '/jmi-result' },
-    { name: 'Tracked Results', path: '/tracked-results', protected: true },
-    { name: 'Ask a Question', path: '/ask-question' },
-    { name: 'About', path: '/about' },
-  ];
+  const { type: studentType } = useStudentType();
+  const navLinks = headerLinks(isAuthenticated, studentType);
+  // Aspirants have Result Alerts in the links already; enrolled-only students don't use it.
+  const showAlerts = (!studentType || studentType.preparing) && !navLinks.some((l) => l.path === '/tracked-results');
 
   const handleLogout = () => {
     logout();
@@ -53,15 +49,15 @@ const Header = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center space-x-1">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
             {navLinks.map((link) => {
-              if (link.protected && !isAuthenticated) return null;
               return (
                 <NavLink
                   key={link.path}
                   to={link.path}
+                  end={link.path === '/'}
                   className={({ isActive }) =>
-                    `px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    `whitespace-nowrap px-2.5 xl:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
                         : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -111,16 +107,16 @@ const Header = () => {
           <div className="lg:hidden border-t border-gray-200 dark:border-gray-700 py-4">
             <nav className="flex flex-col space-y-2">
               {navLinks.map((link) => {
-                if (link.protected && !isAuthenticated) return null;
                 return (
                   <NavLink
                     key={link.path}
                     to={link.path}
+                    end={link.path === '/'}
                     onClick={() => setShowMobileMenu(false)}
                     className={({ isActive }) =>
                       `px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400'
+                          ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
                           : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                       }`
                     }
@@ -165,6 +161,7 @@ const Header = () => {
                   </svg>
                   <span>Profile</span>
                 </Link>
+                {showAlerts && (
                 <Link
                   to="/tracked-results"
                   onClick={() => setShowMobileMenu(false)}
@@ -173,8 +170,9 @@ const Header = () => {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
-                  <span>Tracked Results</span>
+                  <span>Result Alerts</span>
                 </Link>
+                )}
                 <Link
                   to="/attempts"
                   onClick={() => setShowMobileMenu(false)}

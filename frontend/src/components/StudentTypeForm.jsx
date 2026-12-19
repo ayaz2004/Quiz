@@ -87,14 +87,14 @@ const StudentTypeForm = ({ initial, onSave, submitLabel = 'Save' }) => {
         <Choice
           icon={Target}
           title="Preparing for an entrance exam"
-          body="PYQs, mock tests, cutoffs and admission results"
+          body="Previous year quizzes, cutoffs and admission results"
           selected={preparing}
           onToggle={() => setPreparing((v) => !v)}
         />
         <Choice
           icon={GraduationCap}
           title="I study at Jamia or AMU"
-          body="Semester papers, results and campus help"
+          body="Semester papers, scholarships and campus help"
           selected={enrolled}
           onToggle={() => setEnrolled((v) => !v)}
         />

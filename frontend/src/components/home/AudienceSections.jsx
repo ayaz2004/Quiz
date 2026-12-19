@@ -1,21 +1,24 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ClipboardList, FileText, GraduationCap, HelpCircle, ListChecks, Target, Trophy, Award } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, FileText, GraduationCap, HelpCircle, ListChecks, Target, Trophy, Award } from 'lucide-react';
 import StudentTypeForm from '../StudentTypeForm';
 
-const PREP_LINKS = [
-  { to: '/jmi-pyq', label: 'JMI previous papers', icon: BookOpen },
-  { to: '/amu-pyq', label: 'AMU previous papers', icon: BookOpen },
-  { to: '/quizzes', label: 'Mock tests', icon: ClipboardList },
-  { to: '/jmi-result', label: 'JMI admission results', icon: Trophy },
-  { to: '/scholarships', label: 'Scholarships', icon: Award },
-];
+const prepLinks = (signedIn) =>
+  [
+    { to: '/jmi-pyq', label: 'JMI previous year quizzes', icon: BookOpen },
+    { to: '/amu-pyq', label: 'AMU previous year quizzes', icon: BookOpen },
+    { to: '/jmi-result', label: 'JMI admission results', icon: Trophy },
+    signedIn && { to: '/tracked-results', label: 'Admission result alerts', icon: Bell },
+    { to: '/scholarships', label: 'Scholarships', icon: Award },
+    { to: '/ask-question', label: 'Ask about admissions', icon: HelpCircle },
+  ].filter(Boolean);
 
 const studentLinks = (type) => [
   type?.programmeId
     ? { to: `/papers/programme/${type.programmeId}`, label: `${type.programmeName} papers`, icon: FileText }
     : { to: '/papers', label: 'Semester papers', icon: FileText },
-  { to: '/tracked-results', label: 'Semester results', icon: ListChecks },
+  // Semester results and their alerts are on hold until the university feed is ready.
+  { label: 'Semester results', icon: ListChecks, soon: true },
   { to: '/scholarships', label: 'Scholarships', icon: Award },
   { to: '/ask-question', label: 'Ask a question', icon: HelpCircle },
 ];
@@ -37,12 +40,22 @@ const Section = ({ icon: Icon, title, body, links, mine }) => (
         <h2 className="text-xl font-black text-gray-900 dark:text-white">{title}</h2>
         <p className="text-sm text-gray-600 dark:text-gray-300">{body}</p>
       </div>
-      {mine && (
-        <span className="ml-auto shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">Your section</span>
-      )}
     </div>
     <div className="mt-4 grid gap-2 sm:grid-cols-2">
-      {links.map(({ to, label, icon: LinkIcon }) => (
+      {links.map(({ to, label, icon: LinkIcon, soon }) =>
+        soon ? (
+          <div
+            key={label}
+            aria-disabled="true"
+            className="flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50/70 px-3 py-2 text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-400"
+          >
+            <LinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              Coming soon
+            </span>
+          </div>
+        ) : (
         <Link
           key={to + label}
           to={to}
@@ -52,16 +65,12 @@ const Section = ({ icon: Icon, title, body, links, mine }) => (
           <span className="min-w-0 flex-1 truncate">{label}</span>
           <ArrowRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
         </Link>
-      ))}
+        )
+      )}
     </div>
   </section>
 );
 
-/**
- * Two sections, one for entrance aspirants and one for JMI/AMU students.
- * Signed-in users see their own first and marked; those who have not said
- * who they are get a short prompt to choose, saved on their account.
- */
 const daysTo = (date) => {
   if (!date) return null;
   const d = new Date(date);
@@ -79,6 +88,11 @@ const prepSummary = (profile) => {
   return `Target: ${profile.targetCourseName}${days != null ? ` · ${days === 0 ? 'exam today' : `${days} day${days === 1 ? '' : 's'} to go`}` : ''}`;
 };
 
+/**
+ * One section for entrance aspirants and one for JMI/AMU students.
+ * Signed-out visitors see both; signed-in users see only what they chose
+ * (both if they chose both), and are asked to choose once if they have not.
+ */
 const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading, onSave }) => {
   const [editing, setEditing] = useState(false);
 
@@ -88,7 +102,7 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
       icon={Target}
       title="Entrance preparation"
       body={(studentType?.preparing && prepSummary(studyProfile)) || 'For students preparing for JMI and AMU entrance exams'}
-      links={PREP_LINKS}
+      links={prepLinks(isAuthenticated)}
       mine={!!studentType?.preparing}
     />
   );
@@ -106,8 +120,10 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
       mine={!!studentType?.enrolled}
     />
   );
-  // Enrolled-only students see their section first.
-  const sections = studentType?.enrolled && !studentType.preparing ? [college, prep] : [prep, college];
+  // Signed-out visitors see both; signed-in users only the sections they chose.
+  const sections = !studentType
+    ? [prep, college]
+    : [studentType.preparing && prep, studentType.enrolled && college].filter(Boolean);
 
   const askToChoose = isAuthenticated && !loading && (!studentType || editing);
 
@@ -132,7 +148,9 @@ const AudienceSections = ({ isAuthenticated, studentType, studyProfile, loading,
           />
         </section>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">{sections}</div>
+      {!askToChoose && (
+        <div className={`grid gap-4 ${sections.length > 1 ? 'lg:grid-cols-2' : ''}`}>{sections}</div>
+      )}
       {isAuthenticated && studentType && !editing && (
         <p className="text-right text-sm">
           <button type="button" onClick={() => setEditing(true)} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">

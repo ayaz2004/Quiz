@@ -44,6 +44,8 @@ const Home = () => {
   const [error, setError] = useState(null);
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   const [purchaseQuiz, setPurchaseQuiz] = useState(null);
+  // Quizzes are entrance practice: hidden for students who are only enrolled.
+  const showQuizzes = !studentType || studentType.preparing;
 
   const fetchQuizzes = useCallback(async () => {
     try {
@@ -89,27 +91,46 @@ const Home = () => {
     <div className="relative space-y-8 pb-10 sm:space-y-12 lg:space-y-16">
       <BackgroundCanvas isDark={isDark} />
 
-      <Hero />
-      {isAuthenticated && <WelcomeBack />}
-      <AudienceSections
-        isAuthenticated={isAuthenticated}
-        studentType={studentType}
-        studyProfile={studyProfile}
-        loading={typeLoading}
-        onSave={saveType}
-      />
-      <QuizLevels
-        quizzesByLevel={quizzesByLevel}
-        loading={loading}
-        error={error}
-        onRetry={retry}
-        onSelect={setSelectedQuiz}
-      />
-      <ScholarshipsSection />
-      <ToolsGrid />
-      <CommunitySection />
-      <PathToSuccess />
-      <JoinMission />
+      {isAuthenticated ? (
+        <>
+          {/* Signed in: a short dashboard of what this student uses, like the app's Today tab. */}
+          <WelcomeBack showStats={showQuizzes} />
+          <AudienceSections
+            isAuthenticated
+            studentType={studentType}
+            studyProfile={studyProfile}
+            loading={typeLoading}
+            onSave={saveType}
+          />
+          {showQuizzes && (
+            <QuizLevels
+              quizzesByLevel={quizzesByLevel}
+              loading={loading}
+              error={error}
+              onRetry={retry}
+              onSelect={setSelectedQuiz}
+            />
+          )}
+          <ScholarshipsSection />
+        </>
+      ) : (
+        <>
+          <Hero />
+          <AudienceSections isAuthenticated={false} loading={false} onSave={saveType} />
+          <QuizLevels
+            quizzesByLevel={quizzesByLevel}
+            loading={loading}
+            error={error}
+            onRetry={retry}
+            onSelect={setSelectedQuiz}
+          />
+          <ScholarshipsSection />
+          <ToolsGrid />
+          <CommunitySection />
+          <PathToSuccess />
+          <JoinMission />
+        </>
+      )}
 
       {selectedQuiz && (
         <QuizOverview

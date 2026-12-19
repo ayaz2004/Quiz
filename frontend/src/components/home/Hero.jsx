@@ -11,7 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 const quickLinks = [
   { to: '/quizzes', label: 'Quizzes', icon: Trophy },
   { to: '/scholarships', label: 'Scholarships', icon: GraduationCap },
-  { to: '/jmi-result', label: 'Results & Syllabus', icon: Award },
+  { to: '/jmi-result', label: 'Admission Results', icon: Award },
   { to: '/tracked-results', label: 'Result Alerts', icon: BellRing },
   { to: '/ask-question', label: 'Ask a Question', icon: MessageCircleQuestion },
 ];
@@ -116,10 +116,10 @@ const Hero = () => {
             </span>
             <span className="text-gray-900 dark:text-white">Entrance Exam</span>
           </h1>
-          <p className="sr-only">Quiz Platform - JMI and AMU PYQ, mock tests, and previous year questions</p>
+          <p className="sr-only">Quiz Platform - JMI and AMU PYQ quizzes and previous year questions</p>
 
           <p className="mb-6 max-w-2xl text-base font-medium text-gray-700 dark:text-gray-300 sm:text-lg lg:text-xl">
-            JMI &amp; AMU previous year papers, timed mock tests, scholarships, result alerts and instant feedback — all in one place.
+            JMI &amp; AMU previous year papers, timed PYQ quizzes, scholarships, admission result alerts and instant feedback — all in one place.
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row">

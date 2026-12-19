@@ -1,4 +1,4 @@
-import { getVapidPublicKey, subscribePush } from './resultTrackApi';
+import { getVapidPublicKey, subscribePush, unsubscribePush } from './resultTrackApi';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -56,4 +56,35 @@ export async function enablePushNotifications() {
 
   await subscribePush(subscription, navigator.userAgent);
   return subscription;
+}
+
+/**
+ * Whether this browser gets result alerts: 'on' (permission granted and
+ * subscribed), 'off', 'blocked' (permission denied in browser settings)
+ * or 'unsupported'.
+ */
+export async function getPushStatus() {
+  if (!isPushSupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  if (Notification.permission !== 'granted') return 'off';
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+    const subscription = await registration?.pushManager.getSubscription();
+    return subscription ? 'on' : 'off';
+  } catch {
+    return 'off';
+  }
+}
+
+/** Stops push alerts on this browser; email alerts carry on. */
+export async function disablePushNotifications() {
+  if (!isPushSupported()) return;
+  const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return;
+  try {
+    await unsubscribePush(subscription.endpoint);
+  } finally {
+    await subscription.unsubscribe();
+  }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Bell, BellOff, BookOpen, FileText, Search, ShieldCheck, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, Bell, BellOff, FileText, Search, Sparkles } from 'lucide-react';
 import usePageSeo from '../hooks/usePageSeo';
 import { seoFor } from '../config/seoPages';
 import { useTheme } from '../context/ThemeContext';
@@ -21,7 +21,7 @@ const JmiResult = () => {
     ...seoFor('/jmi-result'),
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Results & Syllabus', path: '/jmi-result' },
+      { name: 'Admission Results', path: '/jmi-result' },
     ],
   });
 
@@ -38,6 +38,8 @@ const JmiResult = () => {
   const [loadingPrograms, setLoadingPrograms] = useState(false);
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState([]);
+  const [searched, setSearched] = useState(false);
+  const [trackedCourses, setTrackedCourses] = useState([]);
   const [error, setError] = useState('');
   const [trackedId, setTrackedId] = useState(null);
   const [trackBusy, setTrackBusy] = useState(false);
@@ -111,71 +113,94 @@ const JmiResult = () => {
       }
     };
 
+    loadProgramNames();
+  }, [selectedType.id]);
+
+  // A new course type starts a fresh search.
+  const chooseType = (next) => {
+    setSelectedType(next);
     setSelectedProgram(emptySelection);
     setResults([]);
-    setTrackedId(null);
+    setSearched(false);
+    setError('');
     setTrackMessage('');
-    loadProgramNames();
-  }, [selectedType]);
+  };
+
+  // The user's tracked courses: quick picks above the form, and whether
+  // the chosen programme is already tracked.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    getTrackedCourses()
+      .then((response) => {
+        if (!cancelled && response.success) setTrackedCourses(response.data.courses || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated || !selectedType.id || !selectedProgram.id) {
       setTrackedId(null);
       return;
     }
+    const match = trackedCourses.find(
+      (c) =>
+        c.courseTypeId === selectedType.id &&
+        c.courseNameId === selectedProgram.id &&
+        (c.phdDisciplineId || '') === currentPhd
+    );
+    setTrackedId(match?.id || null);
+  }, [isAuthenticated, trackedCourses, selectedType.id, selectedProgram.id, currentPhd]);
 
-    let cancelled = false;
-    const checkTracked = async () => {
-      try {
-        const response = await getTrackedCourses();
-        if (!response.success || cancelled) return;
-        const match = (response.data.courses || []).find(
-          (c) =>
-            c.courseTypeId === selectedType.id &&
-            c.courseNameId === selectedProgram.id &&
-            (c.phdDisciplineId || '') === currentPhd
-        );
-        setTrackedId(match?.id || null);
-      } catch {
-        if (!cancelled) setTrackedId(null);
-      }
-    };
-
-    checkTracked();
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated, selectedType.id, selectedProgram.id, currentPhd]);
-
-  const handleSearch = async (event) => {
-    event.preventDefault();
-
-    if (!selectedType.id || !selectedProgram.id) {
-      setError('Please choose a program type and program name first.');
-      return;
-    }
-
+  const runSearch = async ({ typeId, programId, phd = '' }) => {
     try {
       setSearching(true);
       setError('');
       const response = await searchJmiResults({
-        courseTypeId: selectedType.id,
-        courseNameId: selectedProgram.id,
-        phdDisciplineId: currentPhd,
+        courseTypeId: typeId,
+        courseNameId: programId,
+        phdDisciplineId: phd,
       });
 
       if (!response.success) {
         throw new Error(response.message || 'Unable to fetch results.');
       }
 
-      const nextResults = response.data.results || [];
-      setResults(nextResults);
+      setResults(response.data.results || []);
     } catch (fetchError) {
-      setError(fetchError.message || 'Unable to search JMI results.');
+      setError(fetchError.message || 'Could not reach the JMI admission portal. Please try again.');
       setResults([]);
     } finally {
+      setSearched(true);
       setSearching(false);
     }
+  };
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+
+    if (!selectedType.id || !selectedProgram.id) {
+      setError('Please choose a course type and programme first.');
+      return;
+    }
+
+    runSearch({ typeId: selectedType.id, programId: selectedProgram.id, phd: currentPhd });
+  };
+
+  // A tracked course: fill the form and show its results straight away.
+  const openTracked = (course) => {
+    const type = programTypes.find((t) => t.id === course.courseTypeId) || {
+      id: course.courseTypeId,
+      name: course.courseTypeName,
+    };
+    setSelectedType(type);
+    setSelectedProgram({ id: course.courseNameId, name: course.courseName });
+    setPhdDisciplineId(course.phdDisciplineId || '');
+    setTrackMessage('');
+    runSearch({ typeId: course.courseTypeId, programId: course.courseNameId, phd: course.phdDisciplineId || '' });
   };
 
   const handleToggleTrack = async () => {
@@ -187,6 +212,7 @@ const JmiResult = () => {
 
       if (trackedId) {
         await removeTrackedCourse(trackedId);
+        setTrackedCourses((prev) => prev.filter((c) => c.id !== trackedId));
         setTrackedId(null);
         setTrackMessage('Removed from tracked courses.');
         return;
@@ -204,6 +230,7 @@ const JmiResult = () => {
         throw new Error(response.message || 'Unable to track course');
       }
 
+      setTrackedCourses((prev) => [...prev, response.data.course]);
       setTrackedId(response.data.course.id);
       setTrackMessage('Tracking enabled. We will alert you when results change.');
 
@@ -252,33 +279,39 @@ const JmiResult = () => {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border px-4 py-2 shadow-lg" style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)', borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(16,185,129,0.22)' }}>
               <Sparkles className={`h-4 w-4 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
-              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>JMI Portal</span>
+              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Entrance preparation</span>
             </div>
 
             <h1 className={`mt-6 text-4xl font-black leading-tight md:text-5xl lg:text-6xl ${isDark ? 'text-white' : 'text-gray-900'}`}>
-              Find JMI Results & Syllabus
+              JMI Admission Results
             </h1>
 
             <p className={`mt-5 max-w-2xl text-sm leading-7 sm:text-base md:text-lg ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-              Select your course and program to view official JMI entrance results and syllabus information.
+              Merit lists, selection lists and spot rounds for Jamia entrance exams, straight from the official JMI admission portal. Pick your course type and programme to see every list published so far.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
-              {[
-                { icon: BookOpen, label: 'Course Type' },
-                { icon: Target, label: 'Program' },
-                { icon: ShieldCheck, label: 'Results & Syllabus' },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="inline-flex min-w-0 items-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold shadow-lg sm:px-4"
-                  style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(148, 163, 184, 0.18)' }}
-                >
-                  <item.icon className={`h-4 w-4 ${isDark ? 'text-cyan-300' : 'text-emerald-600'}`} />
-                  <span className={isDark ? 'text-white' : 'text-gray-900'}>{item.label}</span>
+            {isAuthenticated && trackedCourses.length > 0 && (
+              <div className="mt-8">
+                <p className={`mb-2 text-xs font-semibold uppercase tracking-[0.2em] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  Your tracked courses
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {trackedCourses.map((course) => (
+                    <button
+                      key={course.id}
+                      type="button"
+                      onClick={() => openTracked(course)}
+                      className={`inline-flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm font-semibold shadow ${
+                        isDark ? 'border-white/10 bg-white/5 text-white hover:border-emerald-400/50' : 'border-emerald-200 bg-white text-gray-900 hover:border-emerald-400'
+                      }`}
+                    >
+                      <Bell className={`h-4 w-4 shrink-0 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`} />
+                      <span className="truncate">{course.courseName}</span>
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
 
           <motion.form
@@ -294,18 +327,18 @@ const JmiResult = () => {
           >
             <div className="space-y-3 sm:space-y-4">
               <label className="block">
-                <span className={`mb-2 block text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Select Course Type</span>
+                <span className={`mb-2 block text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Course type</span>
                 <select
                   value={selectedType.id}
                   onChange={(e) => {
                     const next = programTypes.find((item) => item.id === e.target.value) || emptySelection;
-                    setSelectedType(next);
+                    chooseType(next);
                   }}
                   className="w-full rounded-2xl border px-3 py-3 text-sm outline-none transition focus:border-emerald-500 sm:px-4 sm:text-base"
                   style={{ background: isDark ? '#0f172a' : '#fff', color: isDark ? '#fff' : '#111827', borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(148,163,184,0.28)' }}
                   disabled={loadingTypes}
                 >
-                  <option value="">{loadingTypes ? 'Loading program types...' : 'Select program type'}</option>
+                  <option value="">{loadingTypes ? 'Loading course types...' : 'Choose a course type'}</option>
                   {programTypes.map((type) => (
                     <option key={type.id} value={type.id}>
                       {type.name}
@@ -315,7 +348,7 @@ const JmiResult = () => {
               </label>
 
               <label className="block">
-                <span className={`mb-2 block text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Select Program</span>
+                <span className={`mb-2 block text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Programme</span>
                 <div className="relative" ref={programDropdownRef}>
                   <input
                     value={selectedProgram.name}
@@ -327,7 +360,7 @@ const JmiResult = () => {
                     }}
                     onFocus={() => setShowProgramList(true)}
                     onClick={() => setShowProgramList(true)}
-                    placeholder={loadingPrograms ? 'Loading program names...' : 'Select program name'}
+                    placeholder={loadingPrograms ? 'Loading programmes...' : selectedType.id ? 'Search or choose a programme' : 'Choose a course type first'}
                     readOnly={loadingPrograms || !selectedType.id}
                     className="w-full rounded-2xl border px-4 py-3 outline-none transition focus:border-emerald-500"
                     style={{ background: isDark ? '#0f172a' : '#fff', color: isDark ? '#fff' : '#111827', borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(148,163,184,0.28)' }}
@@ -348,6 +381,9 @@ const JmiResult = () => {
                               setSelectedProgram(program);
                               setShowProgramList(false);
                               setProgramNameQuery('');
+                              if (!isPhdFlow) {
+                                runSearch({ typeId: selectedType.id, programId: program.id });
+                              }
                             }}
                             className={`w-full text-left px-3 py-3 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 sm:px-4 sm:text-base ${isDark ? 'text-white' : 'text-gray-900'}`}
                           >
@@ -379,7 +415,7 @@ const JmiResult = () => {
                 className="group inline-flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-white transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-70 sm:px-5 sm:py-4 sm:text-base"
                 style={{ background: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)' }}
               >
-                {searching ? 'Searching...' : 'Search'}
+                {searching ? 'Checking JMI portal...' : 'Show results'}
                 <Search className="h-5 w-5 transition-transform group-hover:translate-x-1" />
               </button>
 
@@ -449,18 +485,18 @@ const JmiResult = () => {
           <div className="border-b px-4 py-4 sm:px-6 sm:py-5" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(148,163,184,0.18)' }}>
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 className={`text-xl font-black sm:text-2xl ${isDark ? 'text-white' : 'text-gray-900'}`}>Search Results</h2>
-                <p className={`mt-1 text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Official information from JMI portal</p>
+                <h2 className={`text-xl font-black sm:text-2xl ${isDark ? 'text-white' : 'text-gray-900'}`}>{searched && selectedProgram.id ? selectedProgram.name : 'Results'}</h2>
+                <p className={`mt-1 text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Source: admission.jmi.ac.in</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                 <div className={`rounded-2xl border px-3 py-3 sm:px-4 ${isDark ? 'border-white/10 bg-white/5' : 'border-gray-200 bg-white'}`}>
-                  <p className={`text-[11px] uppercase tracking-[0.2em] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Total Entries</p>
+                  <p className={`text-[11px] uppercase tracking-[0.2em] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Lists</p>
                   <p className={`mt-1 text-xl font-black ${isDark ? 'text-white' : 'text-gray-900'}`}>{results.length}</p>
                 </div>
                 <div className={`rounded-2xl border px-4 py-3 sm:block ${isDark ? 'border-white/10 bg-white/5' : 'border-gray-200 bg-white'}`}>
                   <p className={`text-[11px] uppercase tracking-[0.2em] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Status</p>
-                  <p className={`mt-1 text-sm font-semibold ${searching ? 'text-emerald-400' : isDark ? 'text-white' : 'text-gray-900'}`}>{searching ? 'Searching' : 'Ready'}</p>
+                  <p className={`mt-1 text-sm font-semibold ${searching ? 'text-emerald-400' : isDark ? 'text-white' : 'text-gray-900'}`}>{searching ? 'Checking' : searched ? 'Up to date' : 'Waiting'}</p>
                 </div>
               </div>
             </div>
@@ -469,7 +505,7 @@ const JmiResult = () => {
 
           <div className="px-4 py-4 sm:px-6 sm:py-5">
             {error && (
-              <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200 dark:text-red-200">
+              <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-200">
                 {error}
               </div>
             )}
@@ -485,7 +521,13 @@ const JmiResult = () => {
               {results.length === 0 ? (
                 <div className={`mt-4 rounded-[1.5rem] border border-dashed p-6 text-center sm:p-8 ${isDark ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'}`}>
                   <FileText className="mx-auto mb-3 h-10 w-10 opacity-70" />
-                  No results found. Try searching with different criteria.
+                  {searching
+                    ? 'Checking the JMI admission portal...'
+                    : !searched
+                      ? 'Choose a course type and programme above to see its results.'
+                      : error
+                        ? 'Results could not be loaded. Please try again.'
+                        : 'JMI has not published a result for this programme yet. Track it and we will alert you when it does.'}
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
