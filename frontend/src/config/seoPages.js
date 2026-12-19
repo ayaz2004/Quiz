@@ -100,6 +100,14 @@ export const SEO_PAGES = {
     changefreq: 'yearly',
     priority: '0.3',
   },
+  '/delete-account': {
+    title: 'Delete your account',
+    description: 'How to delete your Unistia account and all of its data, from the app, the website or by email.',
+    heading: 'Delete your Unistia account',
+    summary: 'How to delete your Unistia account and all of its data.',
+    changefreq: 'yearly',
+    priority: '0.2',
+  },
   '/terms': {
     title: 'Terms of Service',
     description: 'The terms that apply when you use Unistia for JMI and AMU entrance exam preparation.',

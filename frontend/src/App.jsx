@@ -19,6 +19,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Terms from './pages/Terms';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import DeleteAccount from './pages/DeleteAccount';
 import AskQuestion from './pages/AskQuestion';
 import MyQuestions from './pages/MyQuestions';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="reset-password/:token" element={<ResetPassword />} />
             <Route path="terms" element={<Terms />} />
             <Route path="privacy" element={<PrivacyPolicy />} />
+            <Route path="delete-account" element={<DeleteAccount />} />
             <Route path="quizzes" element={<Quizzes />} />
             <Route path="scholarships" element={<Scholarships />} />
             <Route path="papers" element={<Papers />} />
